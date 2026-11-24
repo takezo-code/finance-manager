@@ -86,5 +86,60 @@ Content-Type: application/json
   "initialBalance": 80.00
 }
 
-### Delete account
+### Delete account (409 if it has transactions)
 DELETE {{base}}/accounts/3
+
+# =====================================================================
+# Transactions
+# =====================================================================
+
+### List transactions (newest first)
+GET {{base}}/transactions
+
+### November expenses of the main checking account
+GET {{base}}/transactions?accountId=1&type=EXPENSE&from=2026-11-01&to=2026-11-30
+
+### Invalid period (400)
+GET {{base}}/transactions?from=2026-12-01&to=2026-11-01
+
+### Find transaction by id
+GET {{base}}/transactions/1
+
+### Create transaction (type comes from the category)
+POST {{base}}/transactions
+Content-Type: application/json
+
+{
+  "description": "Supermarket",
+  "amount": 99.90,
+  "date": "2026-11-20",
+  "accountId": 1,
+  "categoryId": 3
+}
+
+### Create transaction with negative amount (400)
+POST {{base}}/transactions
+Content-Type: application/json
+
+{
+  "description": "Invalid",
+  "amount": -10,
+  "date": "2026-11-20",
+  "accountId": 1,
+  "categoryId": 3
+}
+
+### Update transaction
+PUT {{base}}/transactions/1
+Content-Type: application/json
+
+{
+  "description": "October salary (adjusted)",
+  "amount": 6100.00,
+  "date": "2026-10-05",
+  "accountId": 1,
+  "categoryId": 1
+}
+
+### Delete transaction
+DELETE {{base}}/transactions/1
