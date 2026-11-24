@@ -1,6 +1,6 @@
 # 💰 Finance Manager
 
-![CI](https://github.com/SEU-USUARIO/finance-manager/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/takezo-code/finance-manager/actions/workflows/ci.yml/badge.svg)
 
 API REST para controle de finanças pessoais: contas, categorias, receitas, despesas, metas e relatório mensal.
 Primeiro projeto do meu portfólio backend, focado em **fundamentos bem feitos**: REST, JPA, validação,
