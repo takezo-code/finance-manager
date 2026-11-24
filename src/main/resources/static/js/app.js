@@ -2,8 +2,10 @@
 // and also behind a reverse proxy under /finance/ in the future.
 const ACCOUNTS_API = "api/accounts";
 const CATEGORIES_API = "api/categories";
+const TRANSACTIONS_API = "api/transactions";
 
 const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+const dateFormat = new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" });
 
 const ACCOUNT_TYPE_LABELS = { CHECKING: "Checking", SAVINGS: "Savings", WALLET: "Wallet" };
 const CATEGORY_TYPE_LABELS = { INCOME: "Income", EXPENSE: "Expense" };
@@ -36,34 +38,55 @@ async function postJson(url, data) {
   });
 }
 
+/** GET a paginated endpoint and return its "content" array (or show the error). */
+async function fetchAll(url, messageElement) {
+  const response = await fetch(url);
+  if (!response.ok) {
+    showMessage(messageElement, await readError(response), true);
+    return null;
+  }
+  return (await response.json()).content;
+}
+
 /** Builds one list row: name on the left, tag/extra info + delete button on the right. */
-function listItem({ name, tagText, tagClass, extra, onDelete }) {
+function listItem({ name, subtitle, tagText, tagClass, extra, extraClass, onDelete }) {
   const li = document.createElement("li");
 
+  const left = document.createElement("span");
+  left.className = "item-main";
   const nameEl = document.createElement("span");
   nameEl.textContent = name; // textContent prevents HTML injection (XSS)
+  left.append(nameEl);
+  if (subtitle) {
+    const subtitleEl = document.createElement("small");
+    subtitleEl.textContent = subtitle;
+    left.append(subtitleEl);
+  }
 
   const actions = document.createElement("span");
   actions.className = "actions";
 
   if (extra) {
     const extraEl = document.createElement("span");
-    extraEl.className = "amount-value";
+    extraEl.className = `amount-value ${extraClass ?? ""}`;
     extraEl.textContent = extra;
     actions.append(extraEl);
   }
 
-  const tag = document.createElement("span");
-  tag.className = `tag ${tagClass}`;
-  tag.textContent = tagText;
+  if (tagText) {
+    const tag = document.createElement("span");
+    tag.className = `tag ${tagClass}`;
+    tag.textContent = tagText;
+    actions.append(tag);
+  }
 
   const deleteButton = document.createElement("button");
   deleteButton.className = "delete-button";
   deleteButton.textContent = "Delete";
   deleteButton.addEventListener("click", onDelete);
+  actions.append(deleteButton);
 
-  actions.append(tag, deleteButton);
-  li.append(nameEl, actions);
+  li.append(left, actions);
   return li;
 }
 
@@ -79,6 +102,72 @@ async function deleteResource(url, label, messageElement, reload) {
   reload();
 }
 
+function fillSelect(select, items, { placeholder, label }) {
+  const previous = select.value;
+  const options = items.map((item) => new Option(label(item), item.id));
+  select.replaceChildren(new Option(placeholder, ""), ...options);
+  select.value = previous; // keep the user's choice when the list is refreshed
+}
+
+// ---------- Transactions ----------
+
+const transactionForm = document.getElementById("transaction-form");
+const transactionList = document.getElementById("transaction-list");
+const transactionsCount = document.getElementById("transactions-count");
+const transactionMessage = document.getElementById("transaction-message");
+const transactionFilters = document.getElementById("transaction-filters");
+
+async function loadTransactions() {
+  const params = new URLSearchParams({ size: "50" });
+  for (const [key, value] of new FormData(transactionFilters)) {
+    if (value) params.set(key, value); // only send the filters that were filled
+  }
+
+  const response = await fetch(`${TRANSACTIONS_API}?${params}`);
+  if (!response.ok) {
+    showMessage(transactionMessage, await readError(response), true);
+    return;
+  }
+
+  const page = await response.json();
+  transactionsCount.textContent = `${page.page.totalElements} found`;
+  transactionList.replaceChildren(...page.content.map((transaction) => {
+    const isIncome = transaction.type === "INCOME";
+    return listItem({
+      name: transaction.description,
+      subtitle: `${dateFormat.format(new Date(transaction.date))} · ${transaction.category.name} · ${transaction.account.name}`,
+      extra: `${isIncome ? "+" : "−"} ${money.format(transaction.amount)}`,
+      extraClass: isIncome ? "income" : "expense",
+      onDelete: () => deleteResource(`${TRANSACTIONS_API}/${transaction.id}`, transaction.description,
+        transactionMessage, refreshAfterTransactionChange),
+    });
+  }));
+}
+
+function refreshAfterTransactionChange() {
+  loadTransactions();
+  loadAccounts(); // balances changed
+}
+
+transactionForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const data = Object.fromEntries(new FormData(transactionForm));
+
+  const response = await postJson(TRANSACTIONS_API, data);
+  if (!response.ok) {
+    showMessage(transactionMessage, await readError(response), true);
+    return;
+  }
+
+  const created = await response.json();
+  showMessage(transactionMessage, `Transaction "${created.description}" created.`);
+  transactionForm.reset();
+  transactionForm.date.valueAsDate = new Date();
+  refreshAfterTransactionChange();
+});
+
+transactionFilters.addEventListener("change", loadTransactions);
+
 // ---------- Accounts ----------
 
 const accountForm = document.getElementById("account-form");
@@ -87,24 +176,26 @@ const accountsTotal = document.getElementById("accounts-total");
 const accountMessage = document.getElementById("account-message");
 
 async function loadAccounts() {
-  const response = await fetch(`${ACCOUNTS_API}?size=100&sort=name,asc`);
-  if (!response.ok) {
-    showMessage(accountMessage, await readError(response), true);
-    return;
-  }
+  const accounts = await fetchAll(`${ACCOUNTS_API}?size=100&sort=name,asc`, accountMessage);
+  if (!accounts) return;
 
-  const page = await response.json();
-  accountList.replaceChildren(...page.content.map((account) => listItem({
+  accountList.replaceChildren(...accounts.map((account) => listItem({
     name: account.name,
+    subtitle: `Initial: ${money.format(account.initialBalance)}`,
     tagText: ACCOUNT_TYPE_LABELS[account.type],
     tagClass: "account",
-    extra: money.format(account.initialBalance),
+    extra: money.format(account.currentBalance),
+    extraClass: account.currentBalance < 0 ? "expense" : "",
     onDelete: () => deleteResource(`${ACCOUNTS_API}/${account.id}`, account.name, accountMessage, loadAccounts),
   })));
 
-  // Display-only sum. Real balance math belongs to the backend (BigDecimal).
-  const total = page.content.reduce((sum, account) => sum + Number(account.initialBalance), 0);
+  // Display-only sum. Real balance math is done by the backend (BigDecimal).
+  const total = accounts.reduce((sum, account) => sum + Number(account.currentBalance), 0);
   accountsTotal.textContent = `Total: ${money.format(total)}`;
+
+  const label = (account) => account.name;
+  fillSelect(document.getElementById("transaction-account"), accounts, { placeholder: "Account", label });
+  fillSelect(document.getElementById("filter-account"), accounts, { placeholder: "All accounts", label });
 }
 
 accountForm.addEventListener("submit", async (event) => {
@@ -134,19 +225,25 @@ async function loadCategories() {
   const params = new URLSearchParams({ size: "100", sort: "name,asc" });
   if (categoryTypeFilter.value) params.set("type", categoryTypeFilter.value);
 
-  const response = await fetch(`${CATEGORIES_API}?${params}`);
-  if (!response.ok) {
-    showMessage(categoryMessage, await readError(response), true);
-    return;
-  }
+  const categories = await fetchAll(`${CATEGORIES_API}?${params}`, categoryMessage);
+  if (!categories) return;
 
-  const page = await response.json(); // { content: [...], page: {...} }
-  categoryList.replaceChildren(...page.content.map((category) => listItem({
+  categoryList.replaceChildren(...categories.map((category) => listItem({
     name: category.name,
     tagText: CATEGORY_TYPE_LABELS[category.type],
     tagClass: category.type.toLowerCase(),
     onDelete: () => deleteResource(`${CATEGORIES_API}/${category.id}`, category.name, categoryMessage, loadCategories),
   })));
+}
+
+/** The transaction form always lists every category, regardless of the filter above. */
+async function loadCategoryOptions() {
+  const categories = await fetchAll(`${CATEGORIES_API}?size=100&sort=type,desc&sort=name,asc`, transactionMessage);
+  if (!categories) return;
+  fillSelect(document.getElementById("transaction-category"), categories, {
+    placeholder: "Category",
+    label: (category) => `${category.name} (${CATEGORY_TYPE_LABELS[category.type]})`,
+  });
 }
 
 categoryForm.addEventListener("submit", async (event) => {
@@ -163,11 +260,15 @@ categoryForm.addEventListener("submit", async (event) => {
   showMessage(categoryMessage, `Category "${created.name}" created.`);
   categoryForm.reset();
   loadCategories();
+  loadCategoryOptions();
 });
 
 categoryTypeFilter.addEventListener("change", loadCategories);
 
 // ---------- Start ----------
 
+transactionForm.date.valueAsDate = new Date();
 loadAccounts();
 loadCategories();
+loadCategoryOptions();
+loadTransactions();
