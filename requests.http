@@ -1,0 +1,40 @@
+### Sample requests (IntelliJ HTTP Client or VS Code REST Client extension)
+@base = http://localhost:8080/api
+
+### List categories (paginated)
+GET {{base}}/categories?page=0&size=10&sort=name,asc
+
+### List income categories only
+GET {{base}}/categories?type=INCOME
+
+### Find by id
+GET {{base}}/categories/1
+
+### Create
+POST {{base}}/categories
+Content-Type: application/json
+
+{
+  "name": "Education",
+  "type": "EXPENSE"
+}
+
+### Create with invalid data (400)
+POST {{base}}/categories
+Content-Type: application/json
+
+{
+  "name": ""
+}
+
+### Update
+PUT {{base}}/categories/1
+Content-Type: application/json
+
+{
+  "name": "Full-time Salary",
+  "type": "INCOME"
+}
+
+### Delete
+DELETE {{base}}/categories/7
