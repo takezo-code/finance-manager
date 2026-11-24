@@ -1,6 +1,7 @@
 package com.portfolio.finance.transaction.dto;
 
 import com.portfolio.finance.category.CategoryType;
+import com.portfolio.finance.shared.dto.Reference;
 import com.portfolio.finance.transaction.Transaction;
 
 import java.math.BigDecimal;
@@ -23,10 +24,6 @@ public record TransactionResponse(
         Reference category,
         Instant createdAt
 ) {
-
-    /** A lightweight pointer to a related resource. */
-    public record Reference(Long id, String name) {
-    }
 
     public static TransactionResponse from(Transaction transaction) {
         return new TransactionResponse(

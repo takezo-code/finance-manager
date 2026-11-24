@@ -4,7 +4,7 @@ import com.portfolio.finance.category.CategoryType;
 import com.portfolio.finance.transaction.dto.TransactionFilter;
 import com.portfolio.finance.transaction.dto.TransactionRequest;
 import com.portfolio.finance.transaction.dto.TransactionResponse;
-import com.portfolio.finance.transaction.dto.TransactionResponse.Reference;
+import com.portfolio.finance.shared.dto.Reference;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
