@@ -33,8 +33,8 @@ Navegador / Swagger
 - [x] Categorias de receita e despesa (CRUD, paginação, filtro por tipo, nome único por tipo)
 - [x] Contas: corrente, poupança e carteira (CRUD, nome único, **saldo atual calculado** a partir das transações)
 - [x] Transações vinculadas a conta e categoria, com filtros combináveis (conta, categoria, tipo, período)
-- [x] Proteção: não é possível excluir conta ou categoria que tenha transações
-- [ ] Metas de economia com progresso
+- [x] Proteção: não é possível excluir conta ou categoria que tenha transações (nem conta com metas)
+- [x] Metas de economia vinculadas a uma conta: progresso, status (em andamento, concluída, atrasada) e valor mensal sugerido
 - [ ] Relatório mensal (total por categoria, saldo do mês)
 
 ## 🛠️ Tecnologias
@@ -51,6 +51,7 @@ springdoc-openapi (Swagger) · JUnit 5 · Mockito · Testcontainers · Docker ·
 | `BigDecimal` + `NUMERIC(19,2)` para dinheiro | Cálculos exatos, sem erro de arredondamento ([ADR 003](docs/adr/003-bigdecimal-para-dinheiro.md)) |
 | Tipo da transação vem da categoria | Impossível lançar "receita" numa categoria de despesa ([ADR 004](docs/adr/004-tipo-da-transacao-vem-da-categoria.md)) |
 | Saldo calculado, não armazenado | Uma única fonte da verdade, sem problema de concorrência ([ADR 005](docs/adr/005-saldo-calculado.md)) |
+| Progresso da meta como value object + `Clock` injetado | Lógica pura e testável; testes congelam "hoje" e não quebram com o tempo ([ADR 006](docs/adr/006-progresso-da-meta.md)) |
 | `@EntityGraph` na listagem de transações | Evita o problema N+1: 1 consulta em vez de ~10 (provado em `TransactionQueryCountTest`) |
 | Filtros com `Specification` | Filtros opcionais combináveis sem um método de repository por combinação |
 | DTOs com `record` | O contrato da API não depende da entidade JPA |
@@ -70,7 +71,7 @@ docker compose up --build
 - Swagger: http://localhost:8080/swagger-ui.html
 - Health check: http://localhost:8080/actuator/health
 
-O banco já sobe com contas, categorias e dois meses de transações de exemplo. Há requisições prontas em [`requests.http`](requests.http).
+O banco já sobe com contas, categorias, dois meses de transações e metas de exemplo. Há requisições prontas em [`requests.http`](requests.http).
 
 ### Rodando pela IDE
 
@@ -90,6 +91,7 @@ Cada funcionalidade tem os três níveis de teste:
 
 | Tipo | Classes | O que testa |
 |---|---|---|
+| Unitário puro | `GoalProgressTest` | Cálculo de progresso: só entrada e saída, sem Spring nem mocks |
 | Unitário | `*ServiceTest` | Regras de negócio, com repository mockado |
 | Web | `*ControllerTest` | Status HTTP, JSON, validação, filtros e erros |
 | Integração | `*IntegrationTest` | Aplicação inteira + PostgreSQL real + migrations |

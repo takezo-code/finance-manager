@@ -143,3 +143,41 @@ Content-Type: application/json
 
 ### Delete transaction
 DELETE {{base}}/transactions/1
+
+# =====================================================================
+# Goals
+# =====================================================================
+
+### List goals with progress (closest deadline first)
+GET {{base}}/goals
+
+### Goals of one account
+GET {{base}}/goals?accountId=2
+
+### Find goal by id
+GET {{base}}/goals/1
+
+### Create goal
+POST {{base}}/goals
+Content-Type: application/json
+
+{
+  "name": "New laptop",
+  "targetAmount": 6000.00,
+  "deadline": "2027-06-30",
+  "accountId": 2
+}
+
+### Update goal
+PUT {{base}}/goals/1
+Content-Type: application/json
+
+{
+  "name": "Emergency reserve (6 months)",
+  "targetAmount": 18000.00,
+  "deadline": "2027-12-31",
+  "accountId": 2
+}
+
+### Delete goal
+DELETE {{base}}/goals/4
