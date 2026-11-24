@@ -97,6 +97,15 @@ button {
 
 .tag.income { color: var(--income); }
 .tag.expense { color: var(--expense); }
+.tag.account { color: var(--primary); }
+
+.actions { display: flex; align-items: center; gap: 8px; }
+
+input.amount { flex: 0 1 160px; min-width: 120px; }
+
+.amount-value { font-variant-numeric: tabular-nums; font-weight: 600; }
+
+.total { font-size: 0.9rem; font-weight: 600; color: var(--text-muted); }
 
 .delete-button {
   background: transparent;

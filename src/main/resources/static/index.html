@@ -13,6 +13,31 @@
   </header>
 
   <main>
+    <!-- Accounts -->
+    <section class="card">
+      <h2>New account</h2>
+      <form id="account-form">
+        <input name="name" placeholder="Account name" maxlength="60" required>
+        <select name="type">
+          <option value="CHECKING">Checking</option>
+          <option value="SAVINGS">Savings</option>
+          <option value="WALLET">Wallet</option>
+        </select>
+        <input name="initialBalance" type="number" step="0.01" placeholder="Initial balance" class="amount" required>
+        <button type="submit">Add</button>
+      </form>
+      <p id="account-message" class="message" role="status"></p>
+    </section>
+
+    <section class="card">
+      <div class="list-header">
+        <h2>Accounts</h2>
+        <span id="accounts-total" class="total"></span>
+      </div>
+      <ul id="account-list" class="list"></ul>
+    </section>
+
+    <!-- Categories -->
     <section class="card">
       <h2>New category</h2>
       <form id="category-form">
@@ -23,13 +48,13 @@
         </select>
         <button type="submit">Add</button>
       </form>
-      <p id="message" class="message" role="status"></p>
+      <p id="category-message" class="message" role="status"></p>
     </section>
 
     <section class="card">
       <div class="list-header">
         <h2>Categories</h2>
-        <select id="type-filter" aria-label="Filter by type">
+        <select id="category-type-filter" aria-label="Filter by type">
           <option value="">All</option>
           <option value="INCOME">Income</option>
           <option value="EXPENSE">Expenses</option>
