@@ -20,6 +20,9 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
     @Query("select count(t) > 0 from Transaction t where t.account.id = :accountId")
     boolean hasTransactions(@Param("accountId") Long accountId);
 
+    @Query("select count(g) > 0 from Goal g where g.account.id = :accountId")
+    boolean hasGoals(@Param("accountId") Long accountId);
+
     /**
      * Income and expense totals per account, for many accounts in ONE query.
      *

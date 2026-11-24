@@ -115,11 +115,27 @@ class AccountServiceTest {
     }
 
     @Test
-    @DisplayName("deletes an account without transactions")
+    @DisplayName("does not delete an account that has goals")
+    void blocksDeleteWithGoals() {
+        var account = new Account("Savings", AccountType.SAVINGS, BigDecimal.ZERO);
+        when(repository.findById(1L)).thenReturn(Optional.of(account));
+        when(repository.hasTransactions(1L)).thenReturn(false);
+        when(repository.hasGoals(1L)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.delete(1L))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessage("Account 'Savings' has goals and cannot be deleted");
+
+        verify(repository, never()).delete(any());
+    }
+
+    @Test
+    @DisplayName("deletes an account without transactions or goals")
     void deletesAccount() {
         var account = new Account("Old", AccountType.WALLET, BigDecimal.ZERO);
         when(repository.findById(2L)).thenReturn(Optional.of(account));
         when(repository.hasTransactions(2L)).thenReturn(false);
+        when(repository.hasGoals(2L)).thenReturn(false);
 
         service.delete(2L);
 

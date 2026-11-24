@@ -69,6 +69,10 @@ public class AccountService {
             throw new BusinessRuleException(
                     "Account '%s' has transactions and cannot be deleted".formatted(account.getName()));
         }
+        if (repository.hasGoals(id)) {
+            throw new BusinessRuleException(
+                    "Account '%s' has goals and cannot be deleted".formatted(account.getName()));
+        }
         repository.delete(account);
     }
 
