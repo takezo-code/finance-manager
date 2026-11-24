@@ -56,6 +56,11 @@ public class Account {
         this.initialBalance = initialBalance;
     }
 
+    /** Current balance = initial balance + income - expenses (ADR 005). */
+    public BigDecimal currentBalance(AccountTotals totals) {
+        return initialBalance.add(totals.net());
+    }
+
     public Long getId() {
         return id;
     }

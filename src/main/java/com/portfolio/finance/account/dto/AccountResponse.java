@@ -27,7 +27,7 @@ public record AccountResponse(
                 account.getName(),
                 account.getType(),
                 account.getInitialBalance(),
-                account.getInitialBalance().add(totals.net()),
+                account.currentBalance(totals),
                 account.getCreatedAt()
         );
     }
