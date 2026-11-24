@@ -45,6 +45,26 @@
       <ul id="transaction-list" class="list"></ul>
     </section>
 
+    <!-- Goals -->
+    <section class="card">
+      <h2>New goal</h2>
+      <form id="goal-form" class="grid-form">
+        <input name="name" placeholder="Goal name" maxlength="60" required class="span-2">
+        <input name="targetAmount" type="number" step="0.01" min="0.01" placeholder="Target amount" required>
+        <label class="inline-label">Deadline <input name="deadline" type="date" required></label>
+        <select name="accountId" id="goal-account" required aria-label="Account"></select>
+        <button type="submit">Add</button>
+      </form>
+      <p id="goal-message" class="message" role="status"></p>
+    </section>
+
+    <section class="card">
+      <div class="list-header">
+        <h2>Goals</h2>
+      </div>
+      <ul id="goal-list" class="list goals"></ul>
+    </section>
+
     <!-- Accounts -->
     <section class="card">
       <h2>New account</h2>

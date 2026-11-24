@@ -3,12 +3,14 @@
 const ACCOUNTS_API = "api/accounts";
 const CATEGORIES_API = "api/categories";
 const TRANSACTIONS_API = "api/transactions";
+const GOALS_API = "api/goals";
 
 const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const dateFormat = new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" });
 
 const ACCOUNT_TYPE_LABELS = { CHECKING: "Checking", SAVINGS: "Savings", WALLET: "Wallet" };
 const CATEGORY_TYPE_LABELS = { INCOME: "Income", EXPENSE: "Expense" };
+const GOAL_STATUS_LABELS = { IN_PROGRESS: "In progress", COMPLETED: "Completed", OVERDUE: "Overdue" };
 
 // ---------- Shared helpers ----------
 
@@ -147,6 +149,7 @@ async function loadTransactions() {
 function refreshAfterTransactionChange() {
   loadTransactions();
   loadAccounts(); // balances changed
+  loadGoals(); // goal progress follows the balances
 }
 
 transactionForm.addEventListener("submit", async (event) => {
@@ -167,6 +170,81 @@ transactionForm.addEventListener("submit", async (event) => {
 });
 
 transactionFilters.addEventListener("change", loadTransactions);
+
+// ---------- Goals ----------
+
+const goalForm = document.getElementById("goal-form");
+const goalList = document.getElementById("goal-list");
+const goalMessage = document.getElementById("goal-message");
+
+function goalItem(goal) {
+  const { progress } = goal;
+  const statusClass = progress.status.toLowerCase().replace("_", "-");
+
+  const li = document.createElement("li");
+  li.className = "goal";
+
+  const header = document.createElement("div");
+  header.className = "goal-header";
+  const name = document.createElement("span");
+  name.className = "goal-name";
+  name.textContent = goal.name;
+  const actions = document.createElement("span");
+  actions.className = "actions";
+  const tag = document.createElement("span");
+  tag.className = `tag ${statusClass}`;
+  tag.textContent = GOAL_STATUS_LABELS[progress.status];
+  const deleteButton = document.createElement("button");
+  deleteButton.className = "delete-button";
+  deleteButton.textContent = "Delete";
+  deleteButton.addEventListener("click",
+    () => deleteResource(`${GOALS_API}/${goal.id}`, goal.name, goalMessage, loadGoals));
+  actions.append(tag, deleteButton);
+  header.append(name, actions);
+
+  // <progress> is the native HTML progress bar (accessible by default).
+  const bar = document.createElement("progress");
+  bar.className = statusClass;
+  bar.max = 100;
+  bar.value = progress.percentage;
+  bar.setAttribute("aria-label", `${goal.name}: ${progress.percentage}%`);
+
+  const details = document.createElement("small");
+  const parts = [
+    `${money.format(progress.savedAmount)} of ${money.format(goal.targetAmount)} (${progress.percentage}%)`,
+    goal.account.name,
+    `until ${dateFormat.format(new Date(goal.deadline))}`,
+  ];
+  if (progress.status === "IN_PROGRESS") {
+    parts.push(`save ${money.format(progress.monthlySavingNeeded)}/month`);
+  }
+  details.textContent = parts.join(" · ");
+
+  li.append(header, bar, details);
+  return li;
+}
+
+async function loadGoals() {
+  const goals = await fetchAll(`${GOALS_API}?size=100`, goalMessage);
+  if (!goals) return;
+  goalList.replaceChildren(...goals.map(goalItem));
+}
+
+goalForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const data = Object.fromEntries(new FormData(goalForm));
+
+  const response = await postJson(GOALS_API, data);
+  if (!response.ok) {
+    showMessage(goalMessage, await readError(response), true);
+    return;
+  }
+
+  const created = await response.json();
+  showMessage(goalMessage, `Goal "${created.name}" created.`);
+  goalForm.reset();
+  loadGoals();
+});
 
 // ---------- Accounts ----------
 
@@ -196,6 +274,7 @@ async function loadAccounts() {
   const label = (account) => account.name;
   fillSelect(document.getElementById("transaction-account"), accounts, { placeholder: "Account", label });
   fillSelect(document.getElementById("filter-account"), accounts, { placeholder: "All accounts", label });
+  fillSelect(document.getElementById("goal-account"), accounts, { placeholder: "Account", label });
 }
 
 accountForm.addEventListener("submit", async (event) => {
@@ -272,3 +351,4 @@ loadAccounts();
 loadCategories();
 loadCategoryOptions();
 loadTransactions();
+loadGoals();
