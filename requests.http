@@ -1,16 +1,20 @@
 ### Sample requests (IntelliJ HTTP Client or VS Code REST Client extension)
 @base = http://localhost:8080/api
 
+# =====================================================================
+# Categories
+# =====================================================================
+
 ### List categories (paginated)
 GET {{base}}/categories?page=0&size=10&sort=name,asc
 
 ### List income categories only
 GET {{base}}/categories?type=INCOME
 
-### Find by id
+### Find category by id
 GET {{base}}/categories/1
 
-### Create
+### Create category
 POST {{base}}/categories
 Content-Type: application/json
 
@@ -19,7 +23,7 @@ Content-Type: application/json
   "type": "EXPENSE"
 }
 
-### Create with invalid data (400)
+### Create category with invalid data (400)
 POST {{base}}/categories
 Content-Type: application/json
 
@@ -27,7 +31,7 @@ Content-Type: application/json
   "name": ""
 }
 
-### Update
+### Update category
 PUT {{base}}/categories/1
 Content-Type: application/json
 
@@ -36,5 +40,51 @@ Content-Type: application/json
   "type": "INCOME"
 }
 
-### Delete
+### Delete category
 DELETE {{base}}/categories/7
+
+# =====================================================================
+# Accounts
+# =====================================================================
+
+### List accounts
+GET {{base}}/accounts
+
+### List savings accounts only
+GET {{base}}/accounts?type=SAVINGS
+
+### Find account by id
+GET {{base}}/accounts/1
+
+### Create account
+POST {{base}}/accounts
+Content-Type: application/json
+
+{
+  "name": "Nubank",
+  "type": "CHECKING",
+  "initialBalance": 1234.56
+}
+
+### Create account with 3 decimal places (400)
+POST {{base}}/accounts
+Content-Type: application/json
+
+{
+  "name": "Invalid",
+  "type": "CHECKING",
+  "initialBalance": 10.555
+}
+
+### Update account
+PUT {{base}}/accounts/3
+Content-Type: application/json
+
+{
+  "name": "Cash",
+  "type": "WALLET",
+  "initialBalance": 80.00
+}
+
+### Delete account
+DELETE {{base}}/accounts/3

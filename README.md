@@ -31,7 +31,7 @@ Navegador / Swagger
 ## ✨ Funcionalidades
 
 - [x] Categorias de receita e despesa (CRUD, paginação, filtro por tipo, nome único por tipo)
-- [ ] Contas (corrente, poupança, carteira)
+- [x] Contas: corrente, poupança e carteira (CRUD, saldo inicial com valor exato, nome único)
 - [ ] Transações vinculadas a conta e categoria, com filtros por período
 - [ ] Metas de economia com progresso
 - [ ] Relatório mensal (total por categoria, saldo do mês)
@@ -47,6 +47,7 @@ springdoc-openapi (Swagger) · JUnit 5 · Mockito · Testcontainers · Docker ·
 |---|---|
 | Camadas por funcionalidade | Código de cada funcionalidade junto, fácil de navegar e de separar no futuro ([ADR 001](docs/adr/001-arquitetura-em-camadas.md)) |
 | Flyway + `ddl-auto: validate` | Schema versionado e igual em todos os ambientes ([ADR 002](docs/adr/002-flyway-para-versionar-o-banco.md)) |
+| `BigDecimal` + `NUMERIC(19,2)` para dinheiro | Cálculos exatos, sem erro de arredondamento ([ADR 003](docs/adr/003-bigdecimal-para-dinheiro.md)) |
 | DTOs com `record` | O contrato da API não depende da entidade JPA |
 | Erros no padrão `ProblemDetail` (RFC 9457) | Formato padronizado de erro para qualquer cliente |
 | `open-in-view: false` | Nenhuma consulta escondida na camada web |
@@ -64,7 +65,7 @@ docker compose up --build
 - Swagger: http://localhost:8080/swagger-ui.html
 - Health check: http://localhost:8080/actuator/health
 
-O banco já sobe com categorias de exemplo. Há requisições prontas em [`requests.http`](requests.http).
+O banco já sobe com contas e categorias de exemplo. Há requisições prontas em [`requests.http`](requests.http).
 
 ### Rodando pela IDE
 
@@ -80,9 +81,13 @@ mvn verify
 
 | Tipo | Classe | O que testa |
 |---|---|---|
-| Unitário | `CategoryServiceTest` | Regras de negócio, com repository mockado |
-| Web | `CategoryControllerTest` | Status HTTP, JSON, validação e erros |
-| Integração | `CategoryIntegrationTest` | Aplicação inteira + PostgreSQL real + migrations |
+Cada funcionalidade tem os três níveis de teste:
+
+| Tipo | Classes | O que testa |
+|---|---|---|
+| Unitário | `CategoryServiceTest`, `AccountServiceTest` | Regras de negócio, com repository mockado |
+| Web | `CategoryControllerTest`, `AccountControllerTest` | Status HTTP, JSON, validação e erros |
+| Integração | `CategoryIntegrationTest`, `AccountIntegrationTest` | Aplicação inteira + PostgreSQL real + migrations |
 
 ## 📚 O que aprendi
 
