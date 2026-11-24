@@ -9,7 +9,13 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Account business rules. Same structure as CategoryService. */
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+/** Account business rules. Same structure as CategoryService, plus the calculated balance. */
 @Service
 @Transactional(readOnly = true)
 public class AccountService {
@@ -24,11 +30,15 @@ public class AccountService {
         Page<Account> page = (type == null)
                 ? repository.findAll(pageable)
                 : repository.findByType(type, pageable);
-        return page.map(AccountResponse::from);
+
+        // One query for the totals of every account on this page (not one query per account).
+        Map<Long, AccountTotals> totals = totalsFor(page.map(Account::getId).getContent());
+        return page.map(account -> toResponse(account, totals));
     }
 
     public AccountResponse findById(Long id) {
-        return AccountResponse.from(findEntity(id));
+        Account account = findEntity(id);
+        return toResponse(account, totalsFor(List.of(id)));
     }
 
     @Transactional
@@ -38,7 +48,8 @@ public class AccountService {
         }
         Account account = repository.save(
                 new Account(request.name(), request.type(), request.initialBalance()));
-        return AccountResponse.from(account);
+        // A brand-new account has no transactions yet: current balance = initial balance.
+        return AccountResponse.from(account, AccountTotals.none(account.getId()));
     }
 
     @Transactional
@@ -48,13 +59,26 @@ public class AccountService {
             throw new BusinessRuleException(duplicateMessage(request));
         }
         account.update(request.name(), request.type(), request.initialBalance());
-        return AccountResponse.from(account);
+        return toResponse(account, totalsFor(List.of(id)));
     }
 
     @Transactional
     public void delete(Long id) {
-        // TODO (once Transaction exists): block deleting an account that has transactions.
+        // TODO (next step): block deleting an account that has transactions.
         repository.delete(findEntity(id));
+    }
+
+    private Map<Long, AccountTotals> totalsFor(Collection<Long> accountIds) {
+        if (accountIds.isEmpty()) {
+            return Map.of();
+        }
+        return repository.sumTransactionsByAccount(accountIds).stream()
+                .collect(Collectors.toMap(AccountTotals::accountId, Function.identity()));
+    }
+
+    private static AccountResponse toResponse(Account account, Map<Long, AccountTotals> totals) {
+        AccountTotals accountTotals = totals.getOrDefault(account.getId(), AccountTotals.none(account.getId()));
+        return AccountResponse.from(account, accountTotals);
     }
 
     private Account findEntity(Long id) {

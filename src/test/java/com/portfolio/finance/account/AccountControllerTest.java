@@ -34,7 +34,8 @@ class AccountControllerTest {
     @DisplayName("valid POST returns 201 with the balance as a JSON number")
     void createsSuccessfully() throws Exception {
         when(service.create(any(AccountRequest.class))).thenReturn(new AccountResponse(
-                5L, "Nubank", AccountType.CHECKING, new BigDecimal("1234.56"), Instant.now()));
+                5L, "Nubank", AccountType.CHECKING, new BigDecimal("1234.56"), new BigDecimal("1234.56"),
+                Instant.now()));
 
         mockMvc.perform(post("/api/accounts")
                         .contentType(MediaType.APPLICATION_JSON)

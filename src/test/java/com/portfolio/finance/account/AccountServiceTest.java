@@ -10,8 +10,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -70,6 +72,32 @@ class AccountServiceTest {
 
         assertThat(response.name()).isEqualTo("Cash");
         assertThat(response.initialBalance()).isEqualByComparingTo("80.50");
+    }
+
+    @Test
+    @DisplayName("current balance = initial balance + income - expenses")
+    void calculatesCurrentBalance() {
+        var account = new Account("Main", AccountType.CHECKING, new BigDecimal("1000.00"));
+        // In production the database generates the id; in a unit test we set it ourselves.
+        ReflectionTestUtils.setField(account, "id", 1L);
+        when(repository.findById(1L)).thenReturn(Optional.of(account));
+        when(repository.sumTransactionsByAccount(List.of(1L))).thenReturn(List.of(
+                new AccountTotals(1L, new BigDecimal("500.00"), new BigDecimal("120.35"))));
+
+        AccountResponse response = service.findById(1L);
+
+        assertThat(response.initialBalance()).isEqualByComparingTo("1000.00");
+        assertThat(response.currentBalance()).isEqualByComparingTo("1379.65");
+    }
+
+    @Test
+    @DisplayName("current balance equals initial balance when there are no transactions")
+    void balanceWithoutTransactions() {
+        var account = new Account("Main", AccountType.CHECKING, new BigDecimal("1000.00"));
+        when(repository.findById(1L)).thenReturn(Optional.of(account));
+        when(repository.sumTransactionsByAccount(List.of(1L))).thenReturn(List.of());
+
+        assertThat(service.findById(1L).currentBalance()).isEqualByComparingTo("1000.00");
     }
 
     @Test

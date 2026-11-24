@@ -36,6 +36,17 @@ class AccountIntegrationTest {
     }
 
     @Test
+    @DisplayName("calculates the current balance from the seeded transactions")
+    void calculatesCurrentBalance() throws Exception {
+        // Wallet: 150.00 initial - 64.00 (cinema) - 45.90 (street market) = 40.10
+        mockMvc.perform(get("/api/accounts").param("type", "WALLET"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].name").value("Wallet"))
+                .andExpect(jsonPath("$.content[0].initialBalance").value(150.00))
+                .andExpect(jsonPath("$.content[0].currentBalance").value(40.10));
+    }
+
+    @Test
     @DisplayName("stores and returns the exact balance, and blocks duplicate names")
     void createsAndRejectsDuplicate() throws Exception {
         String json = """
