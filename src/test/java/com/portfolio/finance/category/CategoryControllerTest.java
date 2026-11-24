@@ -69,6 +69,31 @@ class CategoryControllerTest {
     }
 
     @Test
+    @DisplayName("POST with unknown enum value returns 400 listing the accepted values")
+    void rejectsInvalidEnum() throws Exception {
+        mockMvc.perform(post("/api/categories")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "name": "Groceries", "type": "FOO" }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.title").value("Invalid data"))
+                .andExpect(jsonPath("$.errors.type").value("must be one of: INCOME, EXPENSE"));
+
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    @DisplayName("POST with malformed JSON returns 400")
+    void rejectsMalformedJson() throws Exception {
+        mockMvc.perform(post("/api/categories")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{ bad json"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Malformed JSON request body"));
+    }
+
+    @Test
     @DisplayName("GET with unknown id returns 404 as ProblemDetail")
     void notFound() throws Exception {
         when(service.findById(99L)).thenThrow(new ResourceNotFoundException("Category", 99L));
