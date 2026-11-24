@@ -1,5 +1,6 @@
 package com.portfolio.finance.transaction;
 
+import com.portfolio.finance.transaction.dto.TransactionFilter;
 import com.portfolio.finance.transaction.dto.TransactionRequest;
 import com.portfolio.finance.transaction.dto.TransactionResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -35,11 +36,12 @@ public class TransactionController {
     }
 
     @GetMapping
-    @Operation(summary = "List transactions, newest first")
+    @Operation(summary = "List transactions, newest first, with optional filters")
     public Page<TransactionResponse> list(
+            @ParameterObject TransactionFilter filter,
             @ParameterObject @PageableDefault(size = 20, sort = {"date", "id"}, direction = Sort.Direction.DESC)
             Pageable pageable) {
-        return service.list(pageable);
+        return service.list(filter, pageable);
     }
 
     @GetMapping("/{id}")

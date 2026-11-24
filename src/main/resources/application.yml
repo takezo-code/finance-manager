@@ -25,6 +25,9 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+    # Query parameters like ?from=2026-11-01 are parsed as ISO dates (yyyy-MM-dd).
+    format:
+      date: iso
 
 springdoc:
   swagger-ui:

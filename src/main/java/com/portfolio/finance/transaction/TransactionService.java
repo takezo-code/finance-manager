@@ -4,7 +4,9 @@ import com.portfolio.finance.account.Account;
 import com.portfolio.finance.account.AccountRepository;
 import com.portfolio.finance.category.Category;
 import com.portfolio.finance.category.CategoryRepository;
+import com.portfolio.finance.shared.exception.InvalidRequestException;
 import com.portfolio.finance.shared.exception.ResourceNotFoundException;
+import com.portfolio.finance.transaction.dto.TransactionFilter;
 import com.portfolio.finance.transaction.dto.TransactionRequest;
 import com.portfolio.finance.transaction.dto.TransactionResponse;
 import org.springframework.data.domain.Page;
@@ -34,8 +36,12 @@ public class TransactionService {
         this.categoryRepository = categoryRepository;
     }
 
-    public Page<TransactionResponse> list(Pageable pageable) {
-        return repository.findAll(pageable).map(TransactionResponse::from);
+    public Page<TransactionResponse> list(TransactionFilter filter, Pageable pageable) {
+        if (filter.from() != null && filter.to() != null && filter.from().isAfter(filter.to())) {
+            throw new InvalidRequestException("'from' must be on or before 'to'");
+        }
+        return repository.findAll(TransactionSpecifications.matching(filter), pageable)
+                .map(TransactionResponse::from);
     }
 
     public TransactionResponse findById(Long id) {
