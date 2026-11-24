@@ -64,8 +64,12 @@ public class AccountService {
 
     @Transactional
     public void delete(Long id) {
-        // TODO (next step): block deleting an account that has transactions.
-        repository.delete(findEntity(id));
+        Account account = findEntity(id);
+        if (repository.hasTransactions(id)) {
+            throw new BusinessRuleException(
+                    "Account '%s' has transactions and cannot be deleted".formatted(account.getName()));
+        }
+        repository.delete(account);
     }
 
     private Map<Long, AccountTotals> totalsFor(Collection<Long> accountIds) {

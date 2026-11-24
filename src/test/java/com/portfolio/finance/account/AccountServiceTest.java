@@ -101,6 +101,32 @@ class AccountServiceTest {
     }
 
     @Test
+    @DisplayName("does not delete an account that has transactions")
+    void blocksDeleteWithTransactions() {
+        var account = new Account("Main", AccountType.CHECKING, BigDecimal.ZERO);
+        when(repository.findById(1L)).thenReturn(Optional.of(account));
+        when(repository.hasTransactions(1L)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.delete(1L))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessage("Account 'Main' has transactions and cannot be deleted");
+
+        verify(repository, never()).delete(any());
+    }
+
+    @Test
+    @DisplayName("deletes an account without transactions")
+    void deletesAccount() {
+        var account = new Account("Old", AccountType.WALLET, BigDecimal.ZERO);
+        when(repository.findById(2L)).thenReturn(Optional.of(account));
+        when(repository.hasTransactions(2L)).thenReturn(false);
+
+        service.delete(2L);
+
+        verify(repository).delete(account);
+    }
+
+    @Test
     @DisplayName("throws not found when the account does not exist")
     void notFound() {
         when(repository.findById(99L)).thenReturn(Optional.empty());

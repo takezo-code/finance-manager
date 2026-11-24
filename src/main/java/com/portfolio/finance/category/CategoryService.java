@@ -61,8 +61,12 @@ public class CategoryService {
 
     @Transactional
     public void delete(Long id) {
-        // TODO (once Transaction exists): block deleting a category that has transactions.
-        repository.delete(findEntity(id));
+        Category category = findEntity(id);
+        if (repository.hasTransactions(id)) {
+            throw new BusinessRuleException(
+                    "Category '%s' has transactions and cannot be deleted".formatted(category.getName()));
+        }
+        repository.delete(category);
     }
 
     private Category findEntity(Long id) {

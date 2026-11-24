@@ -1,5 +1,6 @@
 package com.portfolio.finance.shared.exception;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -43,6 +44,20 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ProblemDetail handleBusinessRule(BusinessRuleException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
         problem.setTitle("Business rule violated");
+        return problem;
+    }
+
+    /**
+     * Safety net: the database refused the change (foreign key or unique index).
+     * Normally the services check the rules first and give a clearer message; this only
+     * happens in race conditions (two requests at the same time). The SQL details are
+     * not exposed to the client.
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ProblemDetail handleDataIntegrity(DataIntegrityViolationException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
+                "The operation conflicts with existing data");
+        problem.setTitle("Data conflict");
         return problem;
     }
 

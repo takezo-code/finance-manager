@@ -73,6 +73,20 @@ class CategoryServiceTest {
     }
 
     @Test
+    @DisplayName("does not delete a category that has transactions")
+    void blocksDeleteWithTransactions() {
+        var category = new Category("Groceries", CategoryType.EXPENSE);
+        when(repository.findById(3L)).thenReturn(Optional.of(category));
+        when(repository.hasTransactions(3L)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.delete(3L))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessage("Category 'Groceries' has transactions and cannot be deleted");
+
+        verify(repository, never()).delete(any());
+    }
+
+    @Test
     @DisplayName("throws not found when the category does not exist")
     void notFound() {
         when(repository.findById(99L)).thenReturn(Optional.empty());
