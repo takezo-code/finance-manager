@@ -181,3 +181,19 @@ Content-Type: application/json
 
 ### Delete goal
 DELETE {{base}}/goals/4
+
+# =====================================================================
+# Reports
+# =====================================================================
+
+### Monthly report for the current month
+GET {{base}}/reports/monthly
+
+### Monthly report for a specific month (seed data has October and November 2026)
+GET {{base}}/reports/monthly?month=2026-10
+
+### Monthly report of one account
+GET {{base}}/reports/monthly?month=2026-11&accountId=1
+
+### Invalid month -> 400
+GET {{base}}/reports/monthly?month=2026-13
