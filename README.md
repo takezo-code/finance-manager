@@ -35,7 +35,7 @@ Navegador / Swagger
 - [x] Transações vinculadas a conta e categoria, com filtros combináveis (conta, categoria, tipo, período)
 - [x] Proteção: não é possível excluir conta ou categoria que tenha transações (nem conta com metas)
 - [x] Metas de economia vinculadas a uma conta: progresso, status (em andamento, concluída, atrasada) e valor mensal sugerido
-- [ ] Relatório mensal (total por categoria, saldo do mês)
+- [x] Relatório mensal: receitas, despesas, saldo do mês e total de cada categoria com porcentagem (geral ou por conta)
 
 ## 🛠️ Tecnologias
 
@@ -52,6 +52,7 @@ springdoc-openapi (Swagger) · JUnit 5 · Mockito · Testcontainers · Docker ·
 | Tipo da transação vem da categoria | Impossível lançar "receita" numa categoria de despesa ([ADR 004](docs/adr/004-tipo-da-transacao-vem-da-categoria.md)) |
 | Saldo calculado, não armazenado | Uma única fonte da verdade, sem problema de concorrência ([ADR 005](docs/adr/005-saldo-calculado.md)) |
 | Progresso da meta como value object + `Clock` injetado | Lógica pura e testável; testes congelam "hoje" e não quebram com o tempo ([ADR 006](docs/adr/006-progresso-da-meta.md)) |
+| Relatório calculado sob demanda, soma no banco | Uma consulta `SUM` + `GROUP BY` devolve uma linha por categoria; sem tabela de resumo para manter sincronizada ([ADR 007](docs/adr/007-relatorio-calculado-sob-demanda.md)) |
 | `@EntityGraph` na listagem de transações | Evita o problema N+1: 1 consulta em vez de ~10 (provado em `TransactionQueryCountTest`) |
 | Filtros com `Specification` | Filtros opcionais combináveis sem um método de repository por combinação |
 | DTOs com `record` | O contrato da API não depende da entidade JPA |
@@ -85,13 +86,11 @@ Requer Java 21, Maven e Docker rodando (para o Testcontainers).
 mvn verify
 ```
 
-| Tipo | Classe | O que testa |
-|---|---|---|
 Cada funcionalidade tem os três níveis de teste:
 
 | Tipo | Classes | O que testa |
 |---|---|---|
-| Unitário puro | `GoalProgressTest` | Cálculo de progresso: só entrada e saída, sem Spring nem mocks |
+| Unitário puro | `GoalProgressTest`, `MonthlyReportTest` | Cálculos de progresso e do relatório: só entrada e saída, sem Spring nem mocks |
 | Unitário | `*ServiceTest` | Regras de negócio, com repository mockado |
 | Web | `*ControllerTest` | Status HTTP, JSON, validação, filtros e erros |
 | Integração | `*IntegrationTest` | Aplicação inteira + PostgreSQL real + migrations |
