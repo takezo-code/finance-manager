@@ -48,8 +48,8 @@ class LocalizationIntegrationTest {
                 .andExpect(jsonPath("$.detail").value("Um ou mais campos são inválidos"))
                 .andExpect(jsonPath("$.errors.description").value("deve ter no máximo 120 caracteres"))
                 .andExpect(jsonPath("$.errors.amount").value("deve ser maior que zero"))
-                .andExpect(jsonPath("$.errors.date").value("é obrigatório (aaaa-MM-dd)"))
-                .andExpect(jsonPath("$.errors.accountId").value("é obrigatório"));
+                .andExpect(jsonPath("$.errors.date").value("é um campo obrigatório (aaaa-MM-dd)"))
+                .andExpect(jsonPath("$.errors.accountId").value("é um campo obrigatório"));
     }
 
     @Test
