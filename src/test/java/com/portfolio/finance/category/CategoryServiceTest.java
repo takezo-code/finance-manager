@@ -81,7 +81,7 @@ class CategoryServiceTest {
 
         assertThatThrownBy(() -> service.delete(3L))
                 .isInstanceOf(BusinessRuleException.class)
-                .hasMessage("Category 'Groceries' has transactions and cannot be deleted");
+                .hasMessage("category.has-transactions [Groceries]");
 
         verify(repository, never()).delete(any());
     }

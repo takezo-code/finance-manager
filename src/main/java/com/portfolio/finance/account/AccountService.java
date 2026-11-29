@@ -44,7 +44,7 @@ public class AccountService {
     @Transactional
     public AccountResponse create(AccountRequest request) {
         if (repository.existsByNameIgnoreCase(request.name().trim())) {
-            throw new BusinessRuleException(duplicateMessage(request));
+            throw duplicateName(request);
         }
         Account account = repository.save(
                 new Account(request.name(), request.type(), request.initialBalance()));
@@ -56,7 +56,7 @@ public class AccountService {
     public AccountResponse update(Long id, AccountRequest request) {
         Account account = findEntity(id);
         if (repository.existsByNameIgnoreCaseAndIdNot(request.name().trim(), id)) {
-            throw new BusinessRuleException(duplicateMessage(request));
+            throw duplicateName(request);
         }
         account.update(request.name(), request.type(), request.initialBalance());
         return toResponse(account, totalsFor(List.of(id)));
@@ -66,12 +66,10 @@ public class AccountService {
     public void delete(Long id) {
         Account account = findEntity(id);
         if (repository.hasTransactions(id)) {
-            throw new BusinessRuleException(
-                    "Account '%s' has transactions and cannot be deleted".formatted(account.getName()));
+            throw new BusinessRuleException("account.has-transactions", account.getName());
         }
         if (repository.hasGoals(id)) {
-            throw new BusinessRuleException(
-                    "Account '%s' has goals and cannot be deleted".formatted(account.getName()));
+            throw new BusinessRuleException("account.has-goals", account.getName());
         }
         repository.delete(account);
     }
@@ -94,7 +92,7 @@ public class AccountService {
                 .orElseThrow(() -> new ResourceNotFoundException("Account", id));
     }
 
-    private static String duplicateMessage(AccountRequest request) {
-        return "An account named '%s' already exists".formatted(request.name().trim());
+    private static BusinessRuleException duplicateName(AccountRequest request) {
+        return new BusinessRuleException("account.duplicate-name", request.name().trim());
     }
 }

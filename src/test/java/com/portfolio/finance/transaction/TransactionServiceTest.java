@@ -77,7 +77,7 @@ class TransactionServiceTest {
 
         assertThatThrownBy(() -> service.create(request(99L, 3L)))
                 .isInstanceOf(ResourceNotFoundException.class)
-                .hasMessage("Account with id 99 not found");
+                .hasMessage("error.not-found [resource.account, 99]");
 
         verify(repository, never()).save(any());
     }
@@ -90,7 +90,7 @@ class TransactionServiceTest {
 
         assertThatThrownBy(() -> service.create(request(1L, 99L)))
                 .isInstanceOf(ResourceNotFoundException.class)
-                .hasMessage("Category with id 99 not found");
+                .hasMessage("error.not-found [resource.category, 99]");
 
         verify(repository, never()).save(any());
     }

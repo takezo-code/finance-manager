@@ -3,6 +3,7 @@ package com.portfolio.finance.category;
 import com.portfolio.finance.category.dto.CategoryRequest;
 import com.portfolio.finance.category.dto.CategoryResponse;
 import com.portfolio.finance.shared.exception.BusinessRuleException;
+import com.portfolio.finance.shared.exception.LocalizedException;
 import com.portfolio.finance.shared.exception.ResourceNotFoundException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -41,7 +42,7 @@ public class CategoryService {
     @Transactional
     public CategoryResponse create(CategoryRequest request) {
         if (repository.existsByNameIgnoreCaseAndType(request.name().trim(), request.type())) {
-            throw new BusinessRuleException(duplicateMessage(request));
+            throw duplicateName(request);
         }
         Category category = repository.save(new Category(request.name(), request.type()));
         return CategoryResponse.from(category);
@@ -51,7 +52,7 @@ public class CategoryService {
     public CategoryResponse update(Long id, CategoryRequest request) {
         Category category = findEntity(id);
         if (repository.existsByNameIgnoreCaseAndTypeAndIdNot(request.name().trim(), request.type(), id)) {
-            throw new BusinessRuleException(duplicateMessage(request));
+            throw duplicateName(request);
         }
         // No save() needed: the entity is managed by JPA and the change is
         // flushed when the transaction commits (dirty checking).
@@ -63,8 +64,7 @@ public class CategoryService {
     public void delete(Long id) {
         Category category = findEntity(id);
         if (repository.hasTransactions(id)) {
-            throw new BusinessRuleException(
-                    "Category '%s' has transactions and cannot be deleted".formatted(category.getName()));
+            throw new BusinessRuleException("category.has-transactions", category.getName());
         }
         repository.delete(category);
     }
@@ -74,8 +74,9 @@ public class CategoryService {
                 .orElseThrow(() -> new ResourceNotFoundException("Category", id));
     }
 
-    private static String duplicateMessage(CategoryRequest request) {
-        return "An %s category named '%s' already exists"
-                .formatted(request.type(), request.name().trim());
+    /** The type is translated too: "An expense category..." / "Já existe uma categoria de despesa...". */
+    private static BusinessRuleException duplicateName(CategoryRequest request) {
+        return new BusinessRuleException("category.duplicate-name",
+                LocalizedException.translatable("category-type." + request.type()), request.name().trim());
     }
 }

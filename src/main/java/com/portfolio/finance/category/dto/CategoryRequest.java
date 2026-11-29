@@ -8,11 +8,11 @@ import jakarta.validation.constraints.Size;
 /** Payload sent by the client to create or update a category. */
 public record CategoryRequest(
 
-        @NotBlank(message = "is required")
-        @Size(max = 60, message = "must have at most 60 characters")
+        @NotBlank(message = "{validation.required}")
+        @Size(max = 60, message = "{validation.max-length}")
         String name,
 
-        @NotNull(message = "is required (INCOME or EXPENSE)")
+        @NotNull(message = "{validation.required-category-type}")
         CategoryType type
 ) {
 }

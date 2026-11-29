@@ -17,19 +17,19 @@ import java.time.LocalDate;
  */
 public record GoalRequest(
 
-        @NotBlank(message = "is required")
-        @Size(max = 60, message = "must have at most 60 characters")
+        @NotBlank(message = "{validation.required}")
+        @Size(max = 60, message = "{validation.max-length}")
         String name,
 
-        @NotNull(message = "is required")
-        @Positive(message = "must be greater than zero")
-        @Digits(integer = 17, fraction = 2, message = "must have at most 2 decimal places")
+        @NotNull(message = "{validation.required}")
+        @Positive(message = "{validation.positive}")
+        @Digits(integer = 17, fraction = 2, message = "{validation.decimal-places}")
         BigDecimal targetAmount,
 
-        @NotNull(message = "is required (yyyy-MM-dd)")
+        @NotNull(message = "{validation.required-date}")
         LocalDate deadline,
 
-        @NotNull(message = "is required")
+        @NotNull(message = "{validation.required}")
         Long accountId
 ) {
 }

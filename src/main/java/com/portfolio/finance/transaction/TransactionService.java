@@ -38,7 +38,7 @@ public class TransactionService {
 
     public Page<TransactionResponse> list(TransactionFilter filter, Pageable pageable) {
         if (filter.from() != null && filter.to() != null && filter.from().isAfter(filter.to())) {
-            throw new InvalidRequestException("'from' must be on or before 'to'");
+            throw new InvalidRequestException("transaction.invalid-period");
         }
         return repository.findAll(TransactionSpecifications.matching(filter), pageable)
                 .map(TransactionResponse::from);

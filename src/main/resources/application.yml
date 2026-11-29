@@ -2,6 +2,14 @@ spring:
   application:
     name: finance-manager
 
+  # Translations: messages.properties (English) and messages_pt.properties (Portuguese).
+  # Without fallback-to-system-locale: false, a missing language would fall back to the
+  # SERVER's language instead of English (see LocaleConfig).
+  messages:
+    basename: messages
+    encoding: UTF-8
+    fallback-to-system-locale: false
+
   # Values come from environment variables; the value after ":" is the local default.
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/finance}

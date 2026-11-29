@@ -1,5 +1,7 @@
 package com.portfolio.finance.shared.exception;
 
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -29,22 +31,30 @@ import java.util.stream.Collectors;
  *
  * Extending ResponseEntityExceptionHandler makes Spring MVC's own errors
  * (malformed JSON, unsupported method, etc.) use the same format.
+ *
+ * Every text comes from messages*.properties, in the language of the request
+ * (Accept-Language, see LocaleConfig). This class is the ONLY place where an error
+ * becomes words: services throw codes, this class translates them.
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
+    private final MessageSource messages;
+
+    public GlobalExceptionHandler(MessageSource messages) {
+        this.messages = messages;
+        // Lets Spring translate its own errors too, through "problemDetail.<exception class>" keys.
+        setMessageSource(messages);
+    }
+
     @ExceptionHandler(ResourceNotFoundException.class)
     public ProblemDetail handleNotFound(ResourceNotFoundException ex) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
-        problem.setTitle("Resource not found");
-        return problem;
+        return problem(HttpStatus.NOT_FOUND, "problem.not-found.title", translate(ex));
     }
 
     @ExceptionHandler(BusinessRuleException.class)
     public ProblemDetail handleBusinessRule(BusinessRuleException ex) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
-        problem.setTitle("Business rule violated");
-        return problem;
+        return problem(HttpStatus.CONFLICT, "problem.business-rule.title", translate(ex));
     }
 
     /**
@@ -55,20 +65,19 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
      */
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ProblemDetail handleDataIntegrity(DataIntegrityViolationException ex) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
-                "The operation conflicts with existing data");
-        problem.setTitle("Data conflict");
-        return problem;
+        return problem(HttpStatus.CONFLICT, "problem.data-conflict.title", message("problem.data-conflict.detail"));
     }
 
     @ExceptionHandler(InvalidRequestException.class)
     public ProblemDetail handleInvalidRequest(InvalidRequestException ex) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
-        problem.setTitle("Invalid request");
-        return problem;
+        return problem(HttpStatus.BAD_REQUEST, "problem.invalid-request.title", translate(ex));
     }
 
-    /** Bean Validation errors (@NotBlank, @Size...): returns the error for each field. */
+    /**
+     * Bean Validation errors (@NotBlank, @Size...): returns the error for each field.
+     * The field messages arrive already translated: Spring Boot interpolates "{validation.required}"
+     * from messages*.properties in the request's language.
+     */
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(
             MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
@@ -79,8 +88,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         }
 
         ProblemDetail problem = ex.getBody();
-        problem.setTitle("Invalid data");
-        problem.setDetail("One or more fields are invalid");
+        problem.setTitle(message("problem.invalid-data.title"));
+        problem.setDetail(message("problem.invalid-data.detail"));
         problem.setProperty("errors", errors);
 
         return handleExceptionInternal(ex, problem, headers, status, request);
@@ -95,20 +104,36 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             HttpMessageNotReadableException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
 
         ProblemDetail problem = ProblemDetail.forStatus(status);
-        problem.setTitle("Invalid data");
+        problem.setTitle(message("problem.invalid-data.title"));
 
         if (ex.getCause() instanceof InvalidFormatException invalid && invalid.getTargetType().isEnum()) {
             String field = fieldPath(invalid);
             String accepted = Arrays.stream(invalid.getTargetType().getEnumConstants())
                     .map(Object::toString)
                     .collect(Collectors.joining(", "));
-            problem.setDetail("One or more fields are invalid");
-            problem.setProperty("errors", Map.of(field, "must be one of: " + accepted));
+            problem.setDetail(message("problem.invalid-data.detail"));
+            problem.setProperty("errors", Map.of(field, message("problem.enum-values", accepted)));
         } else {
-            problem.setDetail("Malformed JSON request body");
+            problem.setDetail(message("problem.malformed-json.detail"));
         }
 
         return handleExceptionInternal(ex, problem, headers, status, request);
+    }
+
+    private ProblemDetail problem(HttpStatus status, String titleCode, String detail) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
+        problem.setTitle(message(titleCode));
+        return problem;
+    }
+
+    /** The exception's code and arguments, in the request's language. */
+    private String translate(LocalizedException ex) {
+        return message(ex.getCode(), ex.getArgs());
+    }
+
+    /** LocaleContextHolder holds the language Spring resolved for the current request. */
+    private String message(String code, Object... args) {
+        return messages.getMessage(code, args, LocaleContextHolder.getLocale());
     }
 
     private static String fieldPath(JacksonException ex) {

@@ -18,22 +18,22 @@ import java.time.LocalDate;
  */
 public record TransactionRequest(
 
-        @NotBlank(message = "is required")
-        @Size(max = 120, message = "must have at most 120 characters")
+        @NotBlank(message = "{validation.required}")
+        @Size(max = 120, message = "{validation.max-length}")
         String description,
 
-        @NotNull(message = "is required")
-        @Positive(message = "must be greater than zero")
-        @Digits(integer = 17, fraction = 2, message = "must have at most 2 decimal places")
+        @NotNull(message = "{validation.required}")
+        @Positive(message = "{validation.positive}")
+        @Digits(integer = 17, fraction = 2, message = "{validation.decimal-places}")
         BigDecimal amount,
 
-        @NotNull(message = "is required (yyyy-MM-dd)")
+        @NotNull(message = "{validation.required-date}")
         LocalDate date,
 
-        @NotNull(message = "is required")
+        @NotNull(message = "{validation.required}")
         Long accountId,
 
-        @NotNull(message = "is required")
+        @NotNull(message = "{validation.required}")
         Long categoryId
 ) {
 }

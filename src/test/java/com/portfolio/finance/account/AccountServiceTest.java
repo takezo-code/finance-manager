@@ -109,7 +109,7 @@ class AccountServiceTest {
 
         assertThatThrownBy(() -> service.delete(1L))
                 .isInstanceOf(BusinessRuleException.class)
-                .hasMessage("Account 'Main' has transactions and cannot be deleted");
+                .hasMessage("account.has-transactions [Main]");
 
         verify(repository, never()).delete(any());
     }
@@ -124,7 +124,7 @@ class AccountServiceTest {
 
         assertThatThrownBy(() -> service.delete(1L))
                 .isInstanceOf(BusinessRuleException.class)
-                .hasMessage("Account 'Savings' has goals and cannot be deleted");
+                .hasMessage("account.has-goals [Savings]");
 
         verify(repository, never()).delete(any());
     }
@@ -149,6 +149,6 @@ class AccountServiceTest {
 
         assertThatThrownBy(() -> service.findById(99L))
                 .isInstanceOf(ResourceNotFoundException.class)
-                .hasMessage("Account with id 99 not found");
+                .hasMessage("error.not-found [resource.account, 99]");
     }
 }

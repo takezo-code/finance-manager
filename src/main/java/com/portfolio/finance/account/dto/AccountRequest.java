@@ -17,15 +17,15 @@ import java.math.BigDecimal;
  */
 public record AccountRequest(
 
-        @NotBlank(message = "is required")
-        @Size(max = 60, message = "must have at most 60 characters")
+        @NotBlank(message = "{validation.required}")
+        @Size(max = 60, message = "{validation.max-length}")
         String name,
 
-        @NotNull(message = "is required (CHECKING, SAVINGS or WALLET)")
+        @NotNull(message = "{validation.required-account-type}")
         AccountType type,
 
-        @NotNull(message = "is required")
-        @Digits(integer = 17, fraction = 2, message = "must have at most 2 decimal places")
+        @NotNull(message = "{validation.required}")
+        @Digits(integer = 17, fraction = 2, message = "{validation.decimal-places}")
         BigDecimal initialBalance
 ) {
 }

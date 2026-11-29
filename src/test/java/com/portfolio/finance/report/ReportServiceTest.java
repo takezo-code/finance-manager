@@ -82,7 +82,7 @@ class ReportServiceTest {
 
         assertThatThrownBy(() -> service.monthly(YearMonth.of(2026, 11), 99L))
                 .isInstanceOf(ResourceNotFoundException.class)
-                .hasMessage("Account with id 99 not found");
+                .hasMessage("error.not-found [resource.account, 99]");
 
         verifyNoInteractions(repository);
     }

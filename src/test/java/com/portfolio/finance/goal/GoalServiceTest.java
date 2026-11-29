@@ -102,7 +102,7 @@ class GoalServiceTest {
         assertThatThrownBy(() -> service.create(
                 new GoalRequest("Laptop", BigDecimal.TEN, LocalDate.of(2027, 1, 1), 99L)))
                 .isInstanceOf(ResourceNotFoundException.class)
-                .hasMessage("Account with id 99 not found");
+                .hasMessage("error.not-found [resource.account, 99]");
 
         verify(repository, never()).save(any());
     }
