@@ -197,3 +197,21 @@ GET {{base}}/reports/monthly?month=2026-11&accountId=1
 
 ### Invalid month -> 400
 GET {{base}}/reports/monthly?month=2026-13
+
+# =====================================================================
+# Language (Accept-Language)
+# =====================================================================
+
+### Business rule error in Portuguese
+DELETE {{base}}/accounts/1
+Accept-Language: pt-BR
+
+### Validation errors in Portuguese
+POST {{base}}/transactions
+Content-Type: application/json
+Accept-Language: pt-BR
+
+{
+  "description": "",
+  "amount": -10
+}

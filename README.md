@@ -54,6 +54,7 @@ Roda inteiro com **um único comando** (`docker compose up`) e já abre com dado
 | **Relatório mensal** | Receitas, despesas e saldo do mês, com o total e a porcentagem de cada categoria | Pode ser geral ou de uma conta; sem mês informado, mostra o mês atual |
 | **Proteções** | Integridade dos dados | Não é possível excluir uma conta ou categoria que tenha transações, nem uma conta que tenha metas (resposta `409 Conflict` com a explicação) |
 | **Tela web** | Página em HTML, CSS e JavaScript puro, servida pela própria aplicação | Mostra o relatório, cadastra e filtra transações, metas com barra de progresso, contas e categorias |
+| **Inglês e português** | Tela com seletor de idioma e API que responde no idioma pedido (`Accept-Language`) | Tudo é traduzido: textos da tela, erros de validação e de regra de negócio, formato de valores e datas. Os dados do usuário não são traduzidos |
 
 ## 🚀 Como rodar
 
@@ -199,6 +200,27 @@ Assim qualquer cliente trata erro de um jeito só:
 | `404 Not Found` | Recurso inexistente (inclusive uma conta ou categoria citada no corpo) |
 | `409 Conflict` | Regra de negócio: nome duplicado, exclusão bloqueada |
 
+### Idioma das respostas
+
+A API responde em **inglês** ou **português**, conforme o cabeçalho padrão `Accept-Language`
+([ADR 008](docs/adr/008-internacionalizacao.md)). Sem o cabeçalho, ou com um idioma não suportado, a resposta é em inglês.
+
+```http
+DELETE /api/accounts/1
+Accept-Language: pt-BR
+```
+
+```json
+{
+  "status": 409,
+  "title": "Regra de negócio violada",
+  "detail": "A conta 'Main Checking' tem transações e não pode ser excluída"
+}
+```
+
+Só as **mensagens** mudam de idioma. Os nomes dos campos e os valores de enum (`INCOME`, `CHECKING`)
+são o contrato da API e ficam sempre iguais.
+
 ## 🧱 Arquitetura
 
 **Monolito em camadas, organizado por funcionalidade** ([ADR 001](docs/adr/001-arquitetura-em-camadas.md)).
@@ -276,11 +298,12 @@ src/main/java/com/portfolio/finance
 ├── transaction/   ...+ TransactionSpecifications (filtros dinâmicos)
 ├── goal/          ...+ GoalProgress (cálculo do progresso)
 ├── report/        ReportController, ReportService, ReportRepository, MonthlyReport
-└── shared/        config (Clock, OpenAPI), exception (erros globais), dto (Reference)
+└── shared/        config (Clock, OpenAPI, idioma), exception (erros globais), dto (Reference)
 
 src/main/resources
 ├── db/migration/  V1 a V8: tabelas e dados de exemplo (Flyway)
-├── static/        a tela: index.html, css/, js/
+├── static/        a tela: index.html, css/, js/ (app.js e i18n.js, com as traduções da tela)
+├── messages*.properties   mensagens da API em inglês e português
 └── application.yml
 
 docs/adr/          as decisões de arquitetura
@@ -301,6 +324,7 @@ As decisões mais importantes estão registradas como **ADRs** (*Architecture De
 | [005](docs/adr/005-saldo-calculado.md) | Saldo calculado, não armazenado | Uma única fonte da verdade, sem saldo dessincronizado nem problema de concorrência |
 | [006](docs/adr/006-progresso-da-meta.md) | Progresso da meta como value object + `Clock` injetado | Lógica pura e testável; os testes congelam "hoje" e não quebram com o passar do tempo |
 | [007](docs/adr/007-relatorio-calculado-sob-demanda.md) | Relatório calculado sob demanda, com a soma no banco | Uma consulta `SUM` + `GROUP BY` devolve uma linha por categoria; nenhuma tabela de resumo para manter sincronizada |
+| [008](docs/adr/008-internacionalizacao.md) | Inglês e português pelo cabeçalho `Accept-Language` | Padrão HTTP; services lançam códigos de mensagem e só a camada web escolhe as palavras |
 
 Outras escolhas que valem destacar:
 
@@ -324,7 +348,7 @@ mvn verify                       # todos os testes
 mvn test -Dtest='*ServiceTest'   # só um grupo
 ```
 
-São **67 testes**, e cada funcionalidade é testada em vários níveis:
+São **74 testes**, e cada funcionalidade é testada em vários níveis:
 
 | Nível | Classes | O que garante | Precisa de |
 |---|---|---|---|
@@ -332,6 +356,7 @@ São **67 testes**, e cada funcionalidade é testada em vários níveis:
 | Unitário | `*ServiceTest` | Regras de negócio, com o repository simulado (Mockito) | nada |
 | Web | `*ControllerTest` | Status HTTP, JSON, validação e formato dos erros | nada |
 | Integração | `*IntegrationTest` | A aplicação inteira contra um **PostgreSQL real** (Testcontainers), com as migrations | Docker |
+| Idiomas | `LocalizationIntegrationTest`, `MessagesConsistencyTest` | Erros em português pelo `Accept-Language`, e as mesmas chaves nos dois arquivos de tradução | Docker (o primeiro) |
 | Performance | `TransactionQueryCountTest` | Conta as consultas SQL da listagem para garantir que o N+1 não volte | Docker |
 
 O **GitHub Actions** roda o build e todos os testes a cada push e pull request ([workflow](.github/workflows/ci.yml)).
