@@ -361,11 +361,7 @@ foram conscientes para esse tamanho; é isto que eu mudaria se ele crescesse:
 | **Outras moedas** | Todo valor é um `BigDecimal` "solto", em reais implícitos | Value object `Money(amount, currency)` e saldo por moeda |
 | **Mais funcionalidades** | Transferência entre contas hoje são duas transações manuais, que podem ficar pela metade | Transferência como operação própria (débito + crédito na mesma `@Transactional`), transações recorrentes e importação de extrato (CSV/OFX) |
 | **Mais gente no código** | Os pacotes são separados por funcionalidade, mas nada impede que um dependa do outro de qualquer jeito | Spring Modulith (ou testes com ArchUnit) para garantir as fronteiras entre módulos. **Não** dividiria em microsserviços: o domínio é pequeno e as partes mudam juntas |
-| **Produção de verdade** | Sem visibilidade do que acontece depois do deploy | Logs estruturados, métricas com Micrometer + Prometheus (o Actuator já está no projeto) e alertas |
-
-## 📚 O que aprendi
-
-<!-- Preencher com as suas palavras: o que foi difícil, o que te surpreendeu, o que você faria diferente. -->
+| **Produção de verdade** | Sem visibilidade do que acontece depois do deploy | Logs estruturados, métricas com Micrometer + Prometheus (o Actuator já está no projeto) e alertas
 
 ## 👤 Autor
 
