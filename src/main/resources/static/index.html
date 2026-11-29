@@ -7,33 +7,44 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <!--
+    Texts marked with data-i18n are translated by js/i18n.js.
+    The English written here is only what shows for a split second before the script runs.
+  -->
   <header class="top-bar">
-    <h1>Finance Manager</h1>
-    <a href="swagger-ui.html" class="api-link">API documentation →</a>
+    <h1 data-i18n="app.title">Finance Manager</h1>
+    <div class="top-bar-actions">
+      <a href="swagger-ui.html" class="api-link" data-i18n="app.apiDocs">API documentation →</a>
+      <!-- Language names are written in their own language, so anyone can find theirs. -->
+      <select id="language-select" class="language-select" aria-label="Language" data-i18n-aria-label="app.language">
+        <option value="en">English</option>
+        <option value="pt">Português</option>
+      </select>
+    </div>
   </header>
 
   <main>
     <!-- Monthly report -->
     <section class="card">
       <div class="list-header">
-        <h2>Monthly report</h2>
+        <h2 data-i18n="report.title">Monthly report</h2>
       </div>
       <form id="report-filters" class="filters">
-        <label>Month <input name="month" type="month" required></label>
-        <select name="accountId" id="report-account" aria-label="Report account"></select>
+        <label><span data-i18n="report.month">Month</span> <input name="month" type="month" required></label>
+        <select name="accountId" id="report-account" aria-label="Report account" data-i18n-aria-label="report.account"></select>
       </form>
       <div class="summary">
-        <div class="summary-item"><small>Income</small><span id="report-income" class="amount-value income"></span></div>
-        <div class="summary-item"><small>Expenses</small><span id="report-expense" class="amount-value expense"></span></div>
-        <div class="summary-item"><small>Balance</small><span id="report-balance" class="amount-value"></span></div>
+        <div class="summary-item"><small data-i18n="common.income">Income</small><span id="report-income" class="amount-value income"></span></div>
+        <div class="summary-item"><small data-i18n="common.expenses">Expenses</small><span id="report-expense" class="amount-value expense"></span></div>
+        <div class="summary-item"><small data-i18n="report.balance">Balance</small><span id="report-balance" class="amount-value"></span></div>
       </div>
       <div class="report-columns">
         <div>
-          <h3>Expenses by category</h3>
+          <h3 data-i18n="report.expensesByCategory">Expenses by category</h3>
           <ul id="report-expenses" class="list breakdown"></ul>
         </div>
         <div>
-          <h3>Income by category</h3>
+          <h3 data-i18n="report.incomeByCategory">Income by category</h3>
           <ul id="report-incomes" class="list breakdown"></ul>
         </div>
       </div>
@@ -42,75 +53,75 @@
 
     <!-- Transactions -->
     <section class="card">
-      <h2>New transaction</h2>
+      <h2 data-i18n="transaction.new">New transaction</h2>
       <form id="transaction-form" class="grid-form">
-        <input name="description" placeholder="Description" maxlength="120" required class="span-2">
-        <input name="amount" type="number" step="0.01" min="0.01" placeholder="Amount" required>
+        <input name="description" placeholder="Description" data-i18n-placeholder="transaction.description" maxlength="120" required class="span-2">
+        <input name="amount" type="number" step="0.01" min="0.01" placeholder="Amount" data-i18n-placeholder="transaction.amount" required>
         <input name="date" type="date" required>
-        <select name="accountId" id="transaction-account" required aria-label="Account"></select>
-        <select name="categoryId" id="transaction-category" required aria-label="Category"></select>
-        <button type="submit">Add</button>
+        <select name="accountId" id="transaction-account" required aria-label="Account" data-i18n-aria-label="common.account"></select>
+        <select name="categoryId" id="transaction-category" required aria-label="Category" data-i18n-aria-label="common.category"></select>
+        <button type="submit" data-i18n="common.add">Add</button>
       </form>
       <p id="transaction-message" class="message" role="status"></p>
     </section>
 
     <section class="card">
       <div class="list-header">
-        <h2>Transactions</h2>
+        <h2 data-i18n="transaction.list">Transactions</h2>
         <span id="transactions-count" class="total"></span>
       </div>
       <form id="transaction-filters" class="filters">
-        <select name="accountId" id="filter-account" aria-label="Filter by account"></select>
-        <select name="type" aria-label="Filter by type">
-          <option value="">All types</option>
-          <option value="INCOME">Income</option>
-          <option value="EXPENSE">Expenses</option>
+        <select name="accountId" id="filter-account" aria-label="Filter by account" data-i18n-aria-label="transaction.filterAccount"></select>
+        <select name="type" aria-label="Filter by type" data-i18n-aria-label="transaction.filterType">
+          <option value="" data-i18n="common.allTypes">All types</option>
+          <option value="INCOME" data-i18n="common.income">Income</option>
+          <option value="EXPENSE" data-i18n="common.expenses">Expenses</option>
         </select>
-        <label>From <input name="from" type="date"></label>
-        <label>To <input name="to" type="date"></label>
+        <label><span data-i18n="common.from">From</span> <input name="from" type="date"></label>
+        <label><span data-i18n="common.to">To</span> <input name="to" type="date"></label>
       </form>
       <ul id="transaction-list" class="list"></ul>
     </section>
 
     <!-- Goals -->
     <section class="card">
-      <h2>New goal</h2>
+      <h2 data-i18n="goal.new">New goal</h2>
       <form id="goal-form" class="grid-form">
-        <input name="name" placeholder="Goal name" maxlength="60" required class="span-2">
-        <input name="targetAmount" type="number" step="0.01" min="0.01" placeholder="Target amount" required>
-        <label class="inline-label">Deadline <input name="deadline" type="date" required></label>
-        <select name="accountId" id="goal-account" required aria-label="Account"></select>
-        <button type="submit">Add</button>
+        <input name="name" placeholder="Goal name" data-i18n-placeholder="goal.name" maxlength="60" required class="span-2">
+        <input name="targetAmount" type="number" step="0.01" min="0.01" placeholder="Target amount" data-i18n-placeholder="goal.target" required>
+        <label class="inline-label"><span data-i18n="goal.deadline">Deadline</span> <input name="deadline" type="date" required></label>
+        <select name="accountId" id="goal-account" required aria-label="Account" data-i18n-aria-label="common.account"></select>
+        <button type="submit" data-i18n="common.add">Add</button>
       </form>
       <p id="goal-message" class="message" role="status"></p>
     </section>
 
     <section class="card">
       <div class="list-header">
-        <h2>Goals</h2>
+        <h2 data-i18n="goal.list">Goals</h2>
       </div>
       <ul id="goal-list" class="list goals"></ul>
     </section>
 
     <!-- Accounts -->
     <section class="card">
-      <h2>New account</h2>
+      <h2 data-i18n="account.new">New account</h2>
       <form id="account-form">
-        <input name="name" placeholder="Account name" maxlength="60" required>
+        <input name="name" placeholder="Account name" data-i18n-placeholder="account.name" maxlength="60" required>
         <select name="type">
-          <option value="CHECKING">Checking</option>
-          <option value="SAVINGS">Savings</option>
-          <option value="WALLET">Wallet</option>
+          <option value="CHECKING" data-i18n="accountType.CHECKING">Checking</option>
+          <option value="SAVINGS" data-i18n="accountType.SAVINGS">Savings</option>
+          <option value="WALLET" data-i18n="accountType.WALLET">Wallet</option>
         </select>
-        <input name="initialBalance" type="number" step="0.01" placeholder="Initial balance" class="amount" required>
-        <button type="submit">Add</button>
+        <input name="initialBalance" type="number" step="0.01" placeholder="Initial balance" data-i18n-placeholder="account.initialBalance" class="amount" required>
+        <button type="submit" data-i18n="common.add">Add</button>
       </form>
       <p id="account-message" class="message" role="status"></p>
     </section>
 
     <section class="card">
       <div class="list-header">
-        <h2>Accounts</h2>
+        <h2 data-i18n="account.list">Accounts</h2>
         <span id="accounts-total" class="total"></span>
       </div>
       <ul id="account-list" class="list"></ul>
@@ -118,31 +129,33 @@
 
     <!-- Categories -->
     <section class="card">
-      <h2>New category</h2>
+      <h2 data-i18n="category.new">New category</h2>
       <form id="category-form">
-        <input name="name" placeholder="Category name" maxlength="60" required>
+        <input name="name" placeholder="Category name" data-i18n-placeholder="category.name" maxlength="60" required>
         <select name="type">
-          <option value="EXPENSE">Expense</option>
-          <option value="INCOME">Income</option>
+          <option value="EXPENSE" data-i18n="categoryType.EXPENSE">Expense</option>
+          <option value="INCOME" data-i18n="categoryType.INCOME">Income</option>
         </select>
-        <button type="submit">Add</button>
+        <button type="submit" data-i18n="common.add">Add</button>
       </form>
       <p id="category-message" class="message" role="status"></p>
     </section>
 
     <section class="card">
       <div class="list-header">
-        <h2>Categories</h2>
-        <select id="category-type-filter" aria-label="Filter by type">
-          <option value="">All</option>
-          <option value="INCOME">Income</option>
-          <option value="EXPENSE">Expenses</option>
+        <h2 data-i18n="category.list">Categories</h2>
+        <select id="category-type-filter" aria-label="Filter by type" data-i18n-aria-label="transaction.filterType">
+          <option value="" data-i18n="common.all">All</option>
+          <option value="INCOME" data-i18n="common.income">Income</option>
+          <option value="EXPENSE" data-i18n="common.expenses">Expenses</option>
         </select>
       </div>
       <ul id="category-list" class="list"></ul>
     </section>
   </main>
 
+  <!-- i18n.js first: app.js uses its t(), formatMoney() and formatDate(). -->
+  <script src="js/i18n.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

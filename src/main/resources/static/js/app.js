@@ -6,12 +6,7 @@ const TRANSACTIONS_API = "api/transactions";
 const GOALS_API = "api/goals";
 const REPORTS_API = "api/reports";
 
-const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
-const dateFormat = new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" });
-
-const ACCOUNT_TYPE_LABELS = { CHECKING: "Checking", SAVINGS: "Savings", WALLET: "Wallet" };
-const CATEGORY_TYPE_LABELS = { INCOME: "Income", EXPENSE: "Expense" };
-const GOAL_STATUS_LABELS = { IN_PROGRESS: "In progress", COMPLETED: "Completed", OVERDUE: "Overdue" };
+// Texts, money and dates come from js/i18n.js: t(), formatMoney(), formatDate().
 
 // ---------- Shared helpers ----------
 
@@ -20,21 +15,35 @@ function showMessage(element, text, isError = false) {
   element.classList.toggle("error", isError);
 }
 
+/**
+ * fetch() that always tells the API which language the page is in.
+ * That is what makes error messages ("Conta com id 9 não encontrada") match the page.
+ */
+function apiFetch(url, options = {}) {
+  return fetch(url, {
+    ...options,
+    headers: { ...options.headers, "Accept-Language": currentLocale() },
+  });
+}
+
 // The API returns errors as ProblemDetail: { title, detail, errors: { field: message } }
+// The messages come already translated; only the field names are translated here.
 async function readError(response) {
   try {
     const problem = await response.json();
     if (problem.errors) {
-      return Object.entries(problem.errors).map(([field, msg]) => `${field} ${msg}`).join(", ");
+      return Object.entries(problem.errors)
+        .map(([field, msg]) => `${t(`field.${field}`)} ${msg}`)
+        .join(", ");
     }
-    return problem.detail || problem.title || `Error ${response.status}`;
+    return problem.detail || problem.title || t("common.error", { status: response.status });
   } catch {
-    return `Error ${response.status}`;
+    return t("common.error", { status: response.status });
   }
 }
 
 async function postJson(url, data) {
-  return fetch(url, {
+  return apiFetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
@@ -43,7 +52,7 @@ async function postJson(url, data) {
 
 /** GET a paginated endpoint and return its "content" array (or show the error). */
 async function fetchAll(url, messageElement) {
-  const response = await fetch(url);
+  const response = await apiFetch(url);
   if (!response.ok) {
     showMessage(messageElement, await readError(response), true);
     return null;
@@ -85,7 +94,7 @@ function listItem({ name, subtitle, tagText, tagClass, extra, extraClass, onDele
 
   const deleteButton = document.createElement("button");
   deleteButton.className = "delete-button";
-  deleteButton.textContent = "Delete";
+  deleteButton.textContent = t("common.delete");
   deleteButton.addEventListener("click", onDelete);
   actions.append(deleteButton);
 
@@ -94,14 +103,14 @@ function listItem({ name, subtitle, tagText, tagClass, extra, extraClass, onDele
 }
 
 async function deleteResource(url, label, messageElement, reload) {
-  if (!confirm(`Delete "${label}"?`)) return;
+  if (!confirm(t("common.confirmDelete", { name: label }))) return;
 
-  const response = await fetch(url, { method: "DELETE" });
+  const response = await apiFetch(url, { method: "DELETE" });
   if (!response.ok) {
     showMessage(messageElement, await readError(response), true);
     return;
   }
-  showMessage(messageElement, `"${label}" deleted.`);
+  showMessage(messageElement, t("common.deleted", { name: label }));
   reload();
 }
 
@@ -128,7 +137,7 @@ function breakdownItem(line, type) {
   name.textContent = line.category.name;
   const value = document.createElement("span");
   value.className = "amount-value";
-  value.textContent = `${money.format(line.total)} · ${line.percentage}%`;
+  value.textContent = `${formatMoney(line.total)} · ${line.percentage}%`;
   header.append(name, value);
 
   const bar = document.createElement("div");
@@ -160,7 +169,7 @@ async function loadReport() {
     if (value) params.set(key, value); // empty month = current month, empty account = all accounts
   }
 
-  const response = await fetch(`${REPORTS_API}/monthly?${params}`);
+  const response = await apiFetch(`${REPORTS_API}/monthly?${params}`);
   if (!response.ok) {
     showMessage(reportMessage, await readError(response), true);
     return;
@@ -169,15 +178,15 @@ async function loadReport() {
 
   // All the math (totals, balance, percentages) comes ready from the backend.
   const report = await response.json();
-  document.getElementById("report-income").textContent = money.format(report.totalIncome);
-  document.getElementById("report-expense").textContent = money.format(report.totalExpense);
+  document.getElementById("report-income").textContent = formatMoney(report.totalIncome);
+  document.getElementById("report-expense").textContent = formatMoney(report.totalExpense);
   const balance = document.getElementById("report-balance");
-  balance.textContent = money.format(report.balance);
+  balance.textContent = formatMoney(report.balance);
   balance.classList.toggle("income", report.balance >= 0);
   balance.classList.toggle("expense", report.balance < 0);
 
-  renderBreakdown("report-expenses", report.expenses, "expense", "No expenses this month.");
-  renderBreakdown("report-incomes", report.income, "income", "No income this month.");
+  renderBreakdown("report-expenses", report.expenses, "expense", t("report.noExpenses"));
+  renderBreakdown("report-incomes", report.income, "income", t("report.noIncome"));
 }
 
 reportFilters.addEventListener("change", loadReport);
@@ -196,20 +205,20 @@ async function loadTransactions() {
     if (value) params.set(key, value); // only send the filters that were filled
   }
 
-  const response = await fetch(`${TRANSACTIONS_API}?${params}`);
+  const response = await apiFetch(`${TRANSACTIONS_API}?${params}`);
   if (!response.ok) {
     showMessage(transactionMessage, await readError(response), true);
     return;
   }
 
   const page = await response.json();
-  transactionsCount.textContent = `${page.page.totalElements} found`;
+  transactionsCount.textContent = t("transaction.found", { count: page.page.totalElements });
   transactionList.replaceChildren(...page.content.map((transaction) => {
     const isIncome = transaction.type === "INCOME";
     return listItem({
       name: transaction.description,
-      subtitle: `${dateFormat.format(new Date(transaction.date))} · ${transaction.category.name} · ${transaction.account.name}`,
-      extra: `${isIncome ? "+" : "−"} ${money.format(transaction.amount)}`,
+      subtitle: `${formatDate(transaction.date)} · ${transaction.category.name} · ${transaction.account.name}`,
+      extra: `${isIncome ? "+" : "−"} ${formatMoney(transaction.amount)}`,
       extraClass: isIncome ? "income" : "expense",
       onDelete: () => deleteResource(`${TRANSACTIONS_API}/${transaction.id}`, transaction.description,
         transactionMessage, refreshAfterTransactionChange),
@@ -235,7 +244,7 @@ transactionForm.addEventListener("submit", async (event) => {
   }
 
   const created = await response.json();
-  showMessage(transactionMessage, `Transaction "${created.description}" created.`);
+  showMessage(transactionMessage, t("transaction.created", { name: created.description }));
   transactionForm.reset();
   transactionForm.date.valueAsDate = new Date();
   refreshAfterTransactionChange();
@@ -265,10 +274,10 @@ function goalItem(goal) {
   actions.className = "actions";
   const tag = document.createElement("span");
   tag.className = `tag ${statusClass}`;
-  tag.textContent = GOAL_STATUS_LABELS[progress.status];
+  tag.textContent = t(`goalStatus.${progress.status}`);
   const deleteButton = document.createElement("button");
   deleteButton.className = "delete-button";
-  deleteButton.textContent = "Delete";
+  deleteButton.textContent = t("common.delete");
   deleteButton.addEventListener("click",
     () => deleteResource(`${GOALS_API}/${goal.id}`, goal.name, goalMessage, loadGoals));
   actions.append(tag, deleteButton);
@@ -283,12 +292,16 @@ function goalItem(goal) {
 
   const details = document.createElement("small");
   const parts = [
-    `${money.format(progress.savedAmount)} of ${money.format(goal.targetAmount)} (${progress.percentage}%)`,
+    t("goal.progress", {
+      saved: formatMoney(progress.savedAmount),
+      target: formatMoney(goal.targetAmount),
+      percentage: progress.percentage,
+    }),
     goal.account.name,
-    `until ${dateFormat.format(new Date(goal.deadline))}`,
+    t("goal.until", { date: formatDate(goal.deadline) }),
   ];
   if (progress.status === "IN_PROGRESS") {
-    parts.push(`save ${money.format(progress.monthlySavingNeeded)}/month`);
+    parts.push(t("goal.monthly", { amount: formatMoney(progress.monthlySavingNeeded) }));
   }
   details.textContent = parts.join(" · ");
 
@@ -313,7 +326,7 @@ goalForm.addEventListener("submit", async (event) => {
   }
 
   const created = await response.json();
-  showMessage(goalMessage, `Goal "${created.name}" created.`);
+  showMessage(goalMessage, t("goal.created", { name: created.name }));
   goalForm.reset();
   loadGoals();
 });
@@ -331,23 +344,25 @@ async function loadAccounts() {
 
   accountList.replaceChildren(...accounts.map((account) => listItem({
     name: account.name,
-    subtitle: `Initial: ${money.format(account.initialBalance)}`,
-    tagText: ACCOUNT_TYPE_LABELS[account.type],
+    subtitle: t("account.initial", { amount: formatMoney(account.initialBalance) }),
+    tagText: t(`accountType.${account.type}`),
     tagClass: "account",
-    extra: money.format(account.currentBalance),
+    extra: formatMoney(account.currentBalance),
     extraClass: account.currentBalance < 0 ? "expense" : "",
     onDelete: () => deleteResource(`${ACCOUNTS_API}/${account.id}`, account.name, accountMessage, loadAccounts),
   })));
 
   // Display-only sum. Real balance math is done by the backend (BigDecimal).
   const total = accounts.reduce((sum, account) => sum + Number(account.currentBalance), 0);
-  accountsTotal.textContent = `Total: ${money.format(total)}`;
+  accountsTotal.textContent = t("account.total", { amount: formatMoney(total) });
 
   const label = (account) => account.name;
-  fillSelect(document.getElementById("transaction-account"), accounts, { placeholder: "Account", label });
-  fillSelect(document.getElementById("filter-account"), accounts, { placeholder: "All accounts", label });
-  fillSelect(document.getElementById("goal-account"), accounts, { placeholder: "Account", label });
-  fillSelect(document.getElementById("report-account"), accounts, { placeholder: "All accounts", label });
+  const account = t("common.account");
+  const allAccounts = t("common.allAccounts");
+  fillSelect(document.getElementById("transaction-account"), accounts, { placeholder: account, label });
+  fillSelect(document.getElementById("filter-account"), accounts, { placeholder: allAccounts, label });
+  fillSelect(document.getElementById("goal-account"), accounts, { placeholder: account, label });
+  fillSelect(document.getElementById("report-account"), accounts, { placeholder: allAccounts, label });
 }
 
 accountForm.addEventListener("submit", async (event) => {
@@ -361,7 +376,7 @@ accountForm.addEventListener("submit", async (event) => {
   }
 
   const created = await response.json();
-  showMessage(accountMessage, `Account "${created.name}" created.`);
+  showMessage(accountMessage, t("account.created", { name: created.name }));
   accountForm.reset();
   loadAccounts();
 });
@@ -382,7 +397,7 @@ async function loadCategories() {
 
   categoryList.replaceChildren(...categories.map((category) => listItem({
     name: category.name,
-    tagText: CATEGORY_TYPE_LABELS[category.type],
+    tagText: t(`categoryType.${category.type}`),
     tagClass: category.type.toLowerCase(),
     onDelete: () => deleteResource(`${CATEGORIES_API}/${category.id}`, category.name, categoryMessage, loadCategories),
   })));
@@ -393,8 +408,8 @@ async function loadCategoryOptions() {
   const categories = await fetchAll(`${CATEGORIES_API}?size=100&sort=type,desc&sort=name,asc`, transactionMessage);
   if (!categories) return;
   fillSelect(document.getElementById("transaction-category"), categories, {
-    placeholder: "Category",
-    label: (category) => `${category.name} (${CATEGORY_TYPE_LABELS[category.type]})`,
+    placeholder: t("common.category"),
+    label: (category) => `${category.name} (${t(`categoryType.${category.type}`)})`,
   });
 }
 
@@ -409,7 +424,7 @@ categoryForm.addEventListener("submit", async (event) => {
   }
 
   const created = await response.json();
-  showMessage(categoryMessage, `Category "${created.name}" created.`);
+  showMessage(categoryMessage, t("category.created", { name: created.name }));
   categoryForm.reset();
   loadCategories();
   loadCategoryOptions();
@@ -417,15 +432,33 @@ categoryForm.addEventListener("submit", async (event) => {
 
 categoryTypeFilter.addEventListener("change", loadCategories);
 
+// ---------- Language ----------
+
+const languageSelect = document.getElementById("language-select");
+
+/** Everything built by JavaScript has text in it, so it is all rebuilt in the new language. */
+function loadEverything() {
+  loadAccounts();
+  loadCategories();
+  loadCategoryOptions();
+  loadTransactions();
+  loadGoals();
+  loadReport();
+}
+
+languageSelect.addEventListener("change", () => {
+  setLanguage(languageSelect.value);
+  // Old messages were written in the previous language: clear them.
+  document.querySelectorAll(".message").forEach((element) => showMessage(element, ""));
+  loadEverything();
+});
+
 // ---------- Start ----------
 
+applyTranslations();
+languageSelect.value = currentLanguage;
 transactionForm.date.valueAsDate = new Date();
 // "yyyy-MM" in LOCAL time (toISOString() is UTC and would jump to next month at night on the last day).
 const now = new Date();
 reportFilters.month.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-loadAccounts();
-loadCategories();
-loadCategoryOptions();
-loadTransactions();
-loadGoals();
-loadReport();
+loadEverything();
