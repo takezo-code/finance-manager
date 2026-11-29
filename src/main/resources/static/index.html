@@ -13,6 +13,33 @@
   </header>
 
   <main>
+    <!-- Monthly report -->
+    <section class="card">
+      <div class="list-header">
+        <h2>Monthly report</h2>
+      </div>
+      <form id="report-filters" class="filters">
+        <label>Month <input name="month" type="month" required></label>
+        <select name="accountId" id="report-account" aria-label="Report account"></select>
+      </form>
+      <div class="summary">
+        <div class="summary-item"><small>Income</small><span id="report-income" class="amount-value income"></span></div>
+        <div class="summary-item"><small>Expenses</small><span id="report-expense" class="amount-value expense"></span></div>
+        <div class="summary-item"><small>Balance</small><span id="report-balance" class="amount-value"></span></div>
+      </div>
+      <div class="report-columns">
+        <div>
+          <h3>Expenses by category</h3>
+          <ul id="report-expenses" class="list breakdown"></ul>
+        </div>
+        <div>
+          <h3>Income by category</h3>
+          <ul id="report-incomes" class="list breakdown"></ul>
+        </div>
+      </div>
+      <p id="report-message" class="message" role="status"></p>
+    </section>
+
     <!-- Transactions -->
     <section class="card">
       <h2>New transaction</h2>

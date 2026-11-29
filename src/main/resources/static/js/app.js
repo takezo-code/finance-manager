@@ -4,6 +4,7 @@ const ACCOUNTS_API = "api/accounts";
 const CATEGORIES_API = "api/categories";
 const TRANSACTIONS_API = "api/transactions";
 const GOALS_API = "api/goals";
+const REPORTS_API = "api/reports";
 
 const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const dateFormat = new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" });
@@ -111,6 +112,76 @@ function fillSelect(select, items, { placeholder, label }) {
   select.value = previous; // keep the user's choice when the list is refreshed
 }
 
+// ---------- Monthly report ----------
+
+const reportFilters = document.getElementById("report-filters");
+const reportMessage = document.getElementById("report-message");
+
+/** One category row: name, total and a bar whose width is the category's share of its type. */
+function breakdownItem(line, type) {
+  const li = document.createElement("li");
+  li.className = "breakdown-item";
+
+  const header = document.createElement("div");
+  header.className = "breakdown-header";
+  const name = document.createElement("span");
+  name.textContent = line.category.name;
+  const value = document.createElement("span");
+  value.className = "amount-value";
+  value.textContent = `${money.format(line.total)} · ${line.percentage}%`;
+  header.append(name, value);
+
+  const bar = document.createElement("div");
+  bar.className = "share-bar";
+  const fill = document.createElement("div");
+  fill.className = `share-fill ${type}`;
+  fill.style.width = `${line.percentage}%`;
+  bar.append(fill);
+
+  li.append(header, bar);
+  return li;
+}
+
+function renderBreakdown(listId, lines, type, emptyText) {
+  const list = document.getElementById(listId);
+  if (lines.length === 0) {
+    const empty = document.createElement("li");
+    empty.className = "empty";
+    empty.textContent = emptyText;
+    list.replaceChildren(empty);
+    return;
+  }
+  list.replaceChildren(...lines.map((line) => breakdownItem(line, type)));
+}
+
+async function loadReport() {
+  const params = new URLSearchParams();
+  for (const [key, value] of new FormData(reportFilters)) {
+    if (value) params.set(key, value); // empty month = current month, empty account = all accounts
+  }
+
+  const response = await fetch(`${REPORTS_API}/monthly?${params}`);
+  if (!response.ok) {
+    showMessage(reportMessage, await readError(response), true);
+    return;
+  }
+  showMessage(reportMessage, "");
+
+  // All the math (totals, balance, percentages) comes ready from the backend.
+  const report = await response.json();
+  document.getElementById("report-income").textContent = money.format(report.totalIncome);
+  document.getElementById("report-expense").textContent = money.format(report.totalExpense);
+  const balance = document.getElementById("report-balance");
+  balance.textContent = money.format(report.balance);
+  balance.classList.toggle("income", report.balance >= 0);
+  balance.classList.toggle("expense", report.balance < 0);
+
+  renderBreakdown("report-expenses", report.expenses, "expense", "No expenses this month.");
+  renderBreakdown("report-incomes", report.income, "income", "No income this month.");
+}
+
+reportFilters.addEventListener("change", loadReport);
+
 // ---------- Transactions ----------
 
 const transactionForm = document.getElementById("transaction-form");
@@ -150,6 +221,7 @@ function refreshAfterTransactionChange() {
   loadTransactions();
   loadAccounts(); // balances changed
   loadGoals(); // goal progress follows the balances
+  loadReport(); // the month's totals changed
 }
 
 transactionForm.addEventListener("submit", async (event) => {
@@ -275,6 +347,7 @@ async function loadAccounts() {
   fillSelect(document.getElementById("transaction-account"), accounts, { placeholder: "Account", label });
   fillSelect(document.getElementById("filter-account"), accounts, { placeholder: "All accounts", label });
   fillSelect(document.getElementById("goal-account"), accounts, { placeholder: "Account", label });
+  fillSelect(document.getElementById("report-account"), accounts, { placeholder: "All accounts", label });
 }
 
 accountForm.addEventListener("submit", async (event) => {
@@ -347,8 +420,12 @@ categoryTypeFilter.addEventListener("change", loadCategories);
 // ---------- Start ----------
 
 transactionForm.date.valueAsDate = new Date();
+// "yyyy-MM" in LOCAL time (toISOString() is UTC and would jump to next month at night on the last day).
+const now = new Date();
+reportFilters.month.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 loadAccounts();
 loadCategories();
 loadCategoryOptions();
 loadTransactions();
 loadGoals();
+loadReport();

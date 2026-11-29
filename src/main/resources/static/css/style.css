@@ -154,7 +154,36 @@ progress.completed::-moz-progress-bar { background: var(--income); }
 progress.overdue::-webkit-progress-value { background: var(--error); }
 progress.overdue::-moz-progress-bar { background: var(--error); }
 
+/* Monthly report */
+.card h3 { margin: 16px 0 8px; font-size: 0.9rem; color: var(--text-muted); }
+
+.summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.summary-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.summary-item small { color: var(--text-muted); font-size: 0.8rem; }
+.summary-item .amount-value { font-size: 1.1rem; }
+
+.report-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+.list.breakdown li.breakdown-item { flex-direction: column; align-items: stretch; gap: 4px; padding: 8px 0; }
+.breakdown-header { display: flex; justify-content: space-between; gap: 8px; font-size: 0.9rem; }
+.breakdown-header .amount-value { font-weight: 500; color: var(--text-muted); }
+.list.breakdown li.empty { color: var(--text-muted); font-size: 0.85rem; }
+
+.share-bar { height: 6px; border-radius: 999px; background: var(--border); overflow: hidden; }
+.share-fill { height: 100%; border-radius: 999px; }
+.share-fill.income { background: var(--income); }
+.share-fill.expense { background: var(--expense); }
+
 @media (max-width: 480px) {
+  .summary { grid-template-columns: 1fr; }
+  .report-columns { grid-template-columns: 1fr; }
   .grid-form .span-2 { grid-column: auto; }
   .list li { flex-wrap: wrap; }
 }
