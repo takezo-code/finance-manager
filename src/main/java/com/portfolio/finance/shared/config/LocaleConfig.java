@@ -16,7 +16,7 @@ import java.util.Locale;
  * and the front-end sets it from the language switcher). Spring stores the result for the request
  * and every message lookup uses it.
  *
- * - "pt", "pt-BR" or "pt-PT"   -> Portuguese
+ * - "pt", "pt-BR" or "pt-PT" -> Portuguese
  * - "en", anything else, or no header -> English
  *
  * The explicit default matters: without it Spring would fall back to the SERVER's language,
@@ -27,7 +27,9 @@ import java.util.Locale;
 @Configuration
 public class LocaleConfig implements WebMvcConfigurer {
 
-    public static final Locale PORTUGUESE = Locale.of("pt", "BR");
+    // Language only, no country: "pt", "pt-BR" and "pt-PT" all match it. Spring only does this
+    // language-level matching for supported locales WITHOUT a country.
+    public static final Locale PORTUGUESE = Locale.of("pt");
 
     @Bean
     public LocaleResolver localeResolver() {
