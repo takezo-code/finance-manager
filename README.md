@@ -96,6 +96,22 @@ Cada funcionalidade tem os três níveis de teste:
 | Integração | `*IntegrationTest` | Aplicação inteira + PostgreSQL real + migrations |
 | Performance | `TransactionQueryCountTest` | Conta as consultas SQL da listagem para garantir que não há N+1 |
 
+## 🔭 O que eu mudaria se este projeto crescesse?
+
+Hoje o projeto é feito para **uma pessoa** e **alguns milhares de transações**. As escolhas abaixo
+foram conscientes para esse tamanho; é isto que eu mudaria se ele crescesse:
+
+| Se crescesse para... | Problema que apareceria | O que eu faria |
+|---|---|---|
+| **Vários usuários** | Não existe dono dos dados: qualquer cliente vê e altera tudo | Autenticação com Spring Security + JWT, coluna `user_id` em contas, categorias, transações e metas, e **toda** consulta filtrando pelo dono (senão um usuário acessa o recurso de outro só trocando o id na URL) |
+| **Anos de histórico** | Saldo e relatório são recalculados a cada requisição ([ADR 005](docs/adr/005-saldo-calculado.md), [ADR 007](docs/adr/007-relatorio-calculado-sob-demanda.md)) | "Fechamento" de mês: meses fechados viram um resumo gravado (não mudam mais), e só o mês aberto é somado na hora. Índice composto `(account_id, occurred_on)` para as consultas por conta e período |
+| **Listas muito grandes** | Paginação por `OFFSET` fica lenta nas últimas páginas (o banco percorre tudo o que pula) | Paginação por cursor (keyset): "me dê as 20 transações anteriores à de id X" |
+| **Edição simultânea** | Duas pessoas editando a mesma transação: a última gravação apaga a outra sem aviso | Optimistic locking com `@Version` e resposta `409 Conflict` |
+| **Outras moedas** | Todo valor é um `BigDecimal` "solto", em reais implícitos | Value object `Money(amount, currency)` e saldo por moeda |
+| **Mais funcionalidades** | Transferência entre contas hoje são duas transações manuais, que podem ficar pela metade | Transferência como operação própria (débito + crédito na mesma `@Transactional`), transações recorrentes e importação de extrato (CSV/OFX) |
+| **Mais gente no código** | Os pacotes são separados por funcionalidade, mas nada impede que um dependa do outro de qualquer jeito | Spring Modulith (ou testes com ArchUnit) para garantir as fronteiras entre módulos. **Não** dividiria em microsserviços: o domínio é pequeno e as partes mudam juntas |
+| **Produção de verdade** | Sem visibilidade do que acontece depois do deploy | Logs estruturados, métricas com Micrometer + Prometheus (o Actuator já está no projeto) e alertas |
+
 ## 📚 O que aprendi
 
 <!-- Preencher ao longo do projeto: o que foi difícil, o que você faria diferente. -->
