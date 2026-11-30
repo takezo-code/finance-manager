@@ -390,6 +390,6 @@ foram conscientes para esse tamanho; é isto que eu mudaria se ele crescesse:
 
 ## 👤 Autor
 
-Feito por **Thales Ribeiro** como parte de um portfólio de projetos backend com Java e Spring.
+Feito por **Thales Ribeiro**, desenvolvido com o apoio do Claude Code como forma de estudar a estrutura de um projeto Spring Boot completo. Revisei e estudo cada decisão registrada nos ADRs.
 
 [![GitHub](https://img.shields.io/badge/GitHub-takezo--code-181717?logo=github)](https://github.com/takezo-code)
