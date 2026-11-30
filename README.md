@@ -390,6 +390,6 @@ foram conscientes para esse tamanho; é isto que eu mudaria se ele crescesse:
 
 ## 👤 Autor
 
-Feito por **Gabriel Ribeiro** como parte de um portfólio de projetos backend com Java e Spring.
+Feito por **Thales Ribeiro** como parte de um portfólio de projetos backend com Java e Spring.
 
 [![GitHub](https://img.shields.io/badge/GitHub-takezo--code-181717?logo=github)](https://github.com/takezo-code)
